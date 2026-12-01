@@ -89,3 +89,11 @@ class TokenOut(BaseModel):
     token_type: str = 'bearer'
 
 
+#admin request bodies
+class BlockUpdate(BaseModel):
+    is_blocked: bool
+
+class RoleUpdate(BaseModel):
+    role: Role
+
+
