@@ -1,8 +1,10 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 from app.models.topic import Topic, TopicCreate
 from app.services import topic_service
+from app.common.auth import require_not_blocked
+from app.models.user import User
 
-router = APIRouter(prefix='/topics', tags=['Topics'])
+router = APIRouter(prefix='/api/topics', tags=['Topics'])
 
 @router.post(
     '',
@@ -11,7 +13,6 @@ router = APIRouter(prefix='/topics', tags=['Topics'])
     summary='Create a topic',
     description='Creates a new topic'
     )
-def create(data: TopicCreate):
-    return topic_service.create_topic(data, 1)
-
-
+def create(data: TopicCreate, user : User = Depends(require_not_blocked)):
+    
+    return topic_service.create_topic(data, user.id)
