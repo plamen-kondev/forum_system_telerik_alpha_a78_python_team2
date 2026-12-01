@@ -22,9 +22,8 @@ FIELD_HINTS = {
 def _redirect_home_with_token(token: str)-> RedirectResponse:
     # 303 tells the browser to follow up with a GET, so refreshing the page won't resend the form
     response = RedirectResponse("/", status_code=303)
-    # httpOnly, because javascript ne moje da chete cookie-ta, predpazvame token-a ot XSS
-    # sameSite = lax -> znachi che cookie-to ne se prashta v requesti zapochnati ot drugi saitove
-
+    # HttpOnly: JavaScript can't read the cookie (protects the token from XSS)
+    # SameSite=Lax: the cookie isn't sent on requests started from other sites (basic CSRF protection)
     response.set_cookie(
         AUTH_COOKIE_NAME,
         token,
@@ -37,7 +36,7 @@ def _redirect_home_with_token(token: str)-> RedirectResponse:
 @router.get("/login", response_class=HTMLResponse)
 def login_page(request:Request, user: User | None = Depends(get_optional_user)):
     if user:
-        return RedirectResponse("/", status_code=303) #veche lognat
+        return RedirectResponse("/", status_code=303) #already logged in
     return templates.TemplateResponse(request, "auth/login.html", {"user": None, "error": None, "username": ""})
 
 
@@ -76,11 +75,11 @@ def register_submit(
     errors: dict[str, str] = {}
 
     try:
-        #sushtata validaciq kato v api-to
+        # Same model and same validation rules as the API
         data = UserRegister(first_name = first_name, last_name = last_name, email = email, username = username, password = password)
         user = auth_service.register(data)
     except ValidationError as e:
-        #pydantic kazva koq chast e failnala i vrushtame hint na user-a
+        # Pydantic says which fields failed -> show our friendly hint under each of them
         for err in e.errors():
             field = str(err["loc"][0])
             errors[field] = FIELD_HINTS.get(field, err["msg"])

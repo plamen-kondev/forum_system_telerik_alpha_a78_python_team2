@@ -7,13 +7,13 @@ class Role(str, Enum):
     USER = 'user'
     ADMIN = 'admin'
 
-#preizpolzvaemi field types s pravilata ot uslovieto
+#Reusable field types with the length rules from the assignment
 
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=32)]
 Username = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=16, pattern = r"^[A-Za-z0-9_.]+$")]
 Password = Annotated[str, StringConstraints(min_length=8, max_length=72)]
 
-#kakvo podava klienta
+#Request bodies (what the client sends)
 class UserRegister(BaseModel):
     first_name: Name
     last_name: Name
@@ -32,7 +32,7 @@ class UserUpdate(BaseModel):
     last_name: Name | None = None
     email: EmailStr | None = None
 
-#ne se vrushta(internal object)
+# Internal domain object (never returned directly)
 class User(BaseModel):
     id: int
     first_name: str
@@ -50,7 +50,7 @@ class User(BaseModel):
 
     @classmethod
     def from_row(cls, row: tuple) -> "User":
-#konventira db row v User. Order-a na kolonite trqbva da matchva Select-a v repositorito.
+        # Converts a DB row into a User. Column order must match the SELECT in the repository.
         id, first_name, last_name, email, username, password_hash, role, is_blocked, created_at = row
         return cls(
             id=id,
@@ -64,9 +64,9 @@ class User(BaseModel):
             created_at=created_at
         )
 
-#kakvo vrushta api-to
+# Responses (what the API returns)
 class UserOut(BaseModel):
-    #Celiq profil koito se pokazva na user-a i na admin-a
+    # Full profile - shown to the user themselves and to admins
     id: int
     first_name: str
     last_name: str
@@ -80,7 +80,7 @@ class UserOut(BaseModel):
     def from_user(cls, user: User) -> "UserOut":
         return cls(**user.model_dump(exclude={"password_hash"}))
 
-class UserPublic(BaseModel): #kakvo vijdat drugite user-i bez personal info
+class UserPublic(BaseModel): # What other users see - no personal info
     id:int
     username: str
 
