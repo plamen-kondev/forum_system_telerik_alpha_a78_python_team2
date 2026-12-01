@@ -19,7 +19,7 @@ def _extract_token(request: Request, credentials: HTTPAuthorizationCredentials |
 
 def get_current_user(
     request: Request, credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme)) -> User:
-    """polzvai na endpoints koito iskat login. raises 401 ako ne si lognat"""
+    """use on endpoints that require login. Raises 401 if not logged in"""
     token = _extract_token(request, credentials)
     if token is None:
         raise UnauthorizedError("Not authenticated")
@@ -28,7 +28,7 @@ def get_current_user(
 
 def get_optional_user(
     request: Request, credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme)) -> User | None:
-    """polvai na public pages: vrushta user-a ako e lognat, inache None"""
+    """Use on public pages: returns the user if logged in, otherwise None."""
     token = _extract_token(request, credentials)
     if token is None:
         return None
@@ -39,14 +39,14 @@ def get_optional_user(
 
 
 def require_admin(user: User = Depends(get_current_user)) -> User:
-    """polzvai na admin endpointi"""
+    """Use on admin-only endpoints. Raises 403 for normal users."""
     if not user.is_admin:
         raise ForbiddenError("Admin access required")
     return user
 
 
 def require_not_blocked(user: User = Depends(get_current_user)) -> User:
-    """polzvai na endpoint koito suzdava content. Blokirani useri vrushta 403"""
+    """Use on endpoints that create content. Blocked users get 403."""
     if user.is_blocked:
         raise ForbiddenError("Your account is blocked")
     return user

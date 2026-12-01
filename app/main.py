@@ -1,6 +1,5 @@
 from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
-from app.database import read_query
 from fastapi.responses import JSONResponse
 from app.database import read_query
 from app.common.exceptions import AppError
@@ -10,6 +9,7 @@ from app.routers.api import replies as replies_api
 from app.routers.api import reply_votes as reply_votes_api
 from app.routers.web import home as home_web
 from app.routers.web import auth as auth_web
+from app.routers.api import users as users_api
 
 
 
@@ -41,3 +41,4 @@ app.include_router(replies_api.router)
 app.include_router(reply_votes_api.router)
 app.include_router(home_web.router)
 app.include_router(auth_web.router)
+app.include_router(users_api.router)

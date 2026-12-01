@@ -42,7 +42,7 @@ def test_verify_password_rejects_wrong_password():
 
 
 
-@patch(REPO) #dokato vurvi testa istinskoto user_repository e zameneno s mock obekt
+@patch(REPO) # while the test runs, the real user_repository is replaced with a mock
 def test_register_creates_user_with_hashed_password(mock_repo):
     mock_repo.get_by_username.return_value = None
     mock_repo.get_by_email.return_value = None
