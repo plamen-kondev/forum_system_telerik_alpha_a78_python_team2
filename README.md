@@ -18,3 +18,14 @@ mariadb -h 127.0.0.1 -u forum_user -pforum_pass < db/schema.sql
 uvicorn app.main:app --reload
 ```
 Open http://127.0.0.1:8000/docs 
+
+## Project Management
+
+Our team uses Trello to organize development tasks, assign responsibilities,
+track progress, and manage deadlines.
+
+We follow a Kanban-style workflow:
+
+Backlog -> To Do -> In Progress -> Review -> Done
+
+https://trello.com/b/syXP5LfH/hot-takes
