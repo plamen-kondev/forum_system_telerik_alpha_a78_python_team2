@@ -1,6 +1,7 @@
 from app.models.topic import Topic,TopicCreate
 from app.repositories import topic_repository
-from app.common.exceptions import AppError, NotFoundError
+from app.common.exceptions import AppError, NotFoundError, ForbiddenError
+from app.common.auth import User
 
 
 def create_topic(data: TopicCreate, author_id: int) -> Topic:
@@ -13,3 +14,25 @@ def create_topic(data: TopicCreate, author_id: int) -> Topic:
         raise AppError('Failed to retrieve newly created topic')
     
     return topic
+
+def get_topic_by_id(topic_id : int , user : User | None) -> Topic:
+    topic = topic_repository.get_topic_by_id(topic_id)
+    if topic is None:
+        raise NotFoundError('Topic not found')
+
+    if not topic.is_private:
+        return topic
+
+    if user is None:
+        raise ForbiddenError('Access Denied')
+
+    if (
+        user.is_admin
+        or topic.author_id == user.id
+        or topic_repository.is_topic_member(topic.id, user.id)
+        ):
+            return topic
+
+    raise ForbiddenError('Access Denied')
+
+    

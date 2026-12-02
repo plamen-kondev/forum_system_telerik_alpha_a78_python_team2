@@ -23,3 +23,6 @@ def category_exists(category_id: int) -> bool:
     rows = read_query('SELECT 1 from categories where id = ?', (category_id,))
     return bool(rows)
 
+def is_topic_member(topic_id : int, user_id: int) -> bool:
+    rows = read_query('SELECT 1 from topic_members where user_id = ? AND topic_id = ?', (user_id, topic_id))
+    return bool(rows)
