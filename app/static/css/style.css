@@ -329,3 +329,54 @@ a:focus-visible,
     padding: 0.7rem 0.9rem;
     margin-bottom: 1rem;
 }
+
+/* ===== Theme toggle ===== */
+.theme-toggle {
+    border: 0;
+    background: none;
+    font-size: 1.15rem;
+    line-height: 1;
+    padding: 0.4rem 0.5rem;
+}
+
+/* ===== Dark mode =====
+   Bootstrap switches its own parts when <html data-bs-theme="dark">.
+   Here we swap our colour variables, so every rule that uses them follows. */
+[data-bs-theme="dark"] {
+    --ink: #e6e8ee;
+    --muted: #9aa3b2;
+    --line: #2e3442;
+    --bg: #14171f;
+    --surface: #1c2029;
+    --hot: #d93a31;
+    --hot-dark: #b82e26;
+
+    /* Make Bootstrap's dark parts (inputs, dropdowns, tables) use our palette */
+    --bs-body-bg: var(--surface);
+    --bs-body-color: var(--ink);
+    --bs-border-color: var(--line);
+    --bs-secondary-color: var(--muted);
+}
+
+/* These colours were fixed values for the light theme, so they need dark versions */
+[data-bs-theme="dark"] .form-error {
+    background: rgba(217, 58, 49, 0.12);
+    border-color: rgba(217, 58, 49, 0.35);
+    color: #f19a93;
+}
+[data-bs-theme="dark"] .form-success {
+    background: rgba(46, 160, 103, 0.12);
+    border-color: rgba(46, 160, 103, 0.35);
+    color: #7fd1a6;
+}
+[data-bs-theme="dark"] .pill-admin {
+    background: rgba(96, 130, 240, 0.16);
+    color: #a9bcff;
+}
+[data-bs-theme="dark"] .pill-blocked {
+    background: rgba(217, 58, 49, 0.16);
+    color: #f19a93;
+}
+[data-bs-theme="dark"] .admin-table {
+    --bs-table-bg: transparent;   /* let the card colour show through */
+}
