@@ -1,3 +1,5 @@
+from typing import Literal
+
 from app.models.topic import Topic,TopicCreate
 from app.repositories import topic_repository
 from app.common.exceptions import AppError, NotFoundError, ForbiddenError
@@ -35,4 +37,11 @@ def get_topic_by_id(topic_id : int , user : User | None) -> Topic:
 
     raise ForbiddenError('Access Denied')
 
-    
+
+def get_public_topics(
+                    search: str | None = None,
+                    category_id: int | None = None,
+                    sort_order: Literal['asc', 'desc'] = 'desc',
+                    sort_by: Literal['created_at', 'reply_count'] = 'created_at') -> list[Topic]:
+
+    return topic_repository.get_public_topics(search, category_id, sort_order, sort_by)

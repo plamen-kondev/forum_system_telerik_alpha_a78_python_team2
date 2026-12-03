@@ -1,3 +1,5 @@
+from typing import Literal
+
 from app.database import read_query, insert_query, update_query
 from app.models.topic import Topic
 
@@ -26,3 +28,40 @@ def category_exists(category_id: int) -> bool:
 def is_topic_member(topic_id : int, user_id: int) -> bool:
     rows = read_query('SELECT 1 from topic_members where user_id = ? AND topic_id = ?', (user_id, topic_id))
     return bool(rows)
+
+def get_public_topics(
+                    search : str | None = None,
+                    category_id: int | None = None,
+                    sort_order: Literal['asc','desc'] = 'desc',
+                    sort_by: Literal['created_at', 'reply_count'] = 'created_at') -> list[Topic]:
+
+    sql = f'SELECT {_TOPIC_COLUMNS} FROM topics WHERE is_private = 0'
+    params = []
+    # filtering by search/category
+    if search:
+        pattern = f'%{search}%'
+        sql += ' AND (title LIKE ? OR content LIKE ?)'
+        params.extend([pattern, pattern])
+    if category_id is not None:
+        sql += ' AND category_id = ?'
+        params.append(category_id)
+
+    # sorting by reply count/created at
+    if sort_by == 'reply_count':
+        sql +='''
+            ORDER BY (
+                SELECT COUNT(*)
+                FROM replies
+                WHERE replies.topic_id = topics.id
+            )
+        '''
+    else:
+        sql += ' ORDER BY created_at'
+    # sorting by asc/desc
+    if sort_order == 'asc':
+        sql += ' ASC'
+    else:
+        sql += ' DESC'
+        
+    rows = read_query(sql, tuple(params))
+    return [Topic.from_row(row) for row in rows]
