@@ -224,6 +224,56 @@ def test_get_private_topic_access_denied(monkeypatch, private_topic, regular_use
         lambda topic_id, user_id: False
     )
 
-
     with pytest.raises(ForbiddenError):
         topic_service.get_topic_by_id(1, regular_user)
+
+def test_get_public_topics(monkeypatch, public_topic):
+
+    monkeypatch.setattr(
+        topic_repository,
+        'get_public_topics',
+        lambda search, category_id, sort_order, sort_by: [public_topic]
+    )
+
+    result = topic_service.get_public_topics()
+
+    assert result == [public_topic]
+
+
+def test_get_public_topics_empty(monkeypatch):
+
+    monkeypatch.setattr(
+        topic_repository,
+        'get_public_topics',
+        lambda search, category_id, sort_order, sort_by: []
+    )
+
+    result = topic_service.get_public_topics()
+
+    assert result == []
+
+
+def test_get_public_topics_with_filters(monkeypatch, public_topic):
+
+    def fake_get_public_topics(search, category_id, sort_order, sort_by):
+        assert search == 'pizza'
+        assert category_id == 1
+        assert sort_order == 'asc'
+        assert sort_by == 'reply_count'
+
+        return [public_topic]
+
+    monkeypatch.setattr(
+        topic_repository,
+        'get_public_topics',
+        fake_get_public_topics
+    )
+
+    result = topic_service.get_public_topics(
+        search='pizza',
+        category_id=1,
+        sort_order='asc',
+        sort_by='reply_count'
+    )
+
+    assert result == [public_topic]
