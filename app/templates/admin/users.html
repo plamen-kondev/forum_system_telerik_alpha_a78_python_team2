@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block title %}Admin{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+        <div>
+            <h1 class="page-title">Users</h1>
+            <p class="page-lede mb-0">Search users, block rule breakers and manage admins.</p>
+        </div>
+        <!-- GET form: the search ends up in the URL, so it survives a refresh -->
+        <form method="get" action="/admin" class="admin-search" role="search">
+            <input type="search" name="q" value="{{ q }}" class="form-control"
+                   placeholder="Username, email or name" aria-label="Search users">
+            <button type="submit" class="btn btn-hot">Search</button>
+        </form>
+    </div>
+
+    {% if msg %}<div class="form-success" role="status">{{ msg }}</div>{% endif %}
+    {% if error %}<div class="form-error" role="alert">{{ error }}</div>{% endif %}
+
+    {% if users %}
+        <div class="table-responsive admin-table-wrap">
+            <table class="table admin-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Username</th>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Role</th>
+                        <th>Status</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for u in users %}
+                        <tr>
+                            <td class="fw-semibold">{{ u.username }}</td>
+                            <td>{{ u.first_name }} {{ u.last_name }}</td>
+                            <td>{{ u.email }}</td>
+                            <td><span class="pill {% if u.is_admin %}pill-admin{% endif %}">{{ u.role.value }}</span></td>
+                            <td><span class="pill {% if u.is_blocked %}pill-blocked{% endif %}">{{ "blocked" if u.is_blocked else "active" }}</span></td>
+                            <td class="text-end">
+                                {% if u.id == user.id %}
+                                    <span class="text-body-secondary small">This is you</span>
+                                {% else %}
+                                    <div class="d-inline-flex gap-2">
+                                        <!-- Each button is its own small POST form; q keeps the current search -->
+                                        <form method="post" action="/admin/users/{{ u.id }}/{{ 'unblock' if u.is_blocked else 'block' }}">
+                                            <input type="hidden" name="q" value="{{ q }}">
+                                            <button type="submit" class="btn btn-sm btn-outline-secondary">
+                                                {{ "Unblock" if u.is_blocked else "Block" }}
+                                            </button>
+                                        </form>
+                                        <form method="post" action="/admin/users/{{ u.id }}/{{ 'demote' if u.is_admin else 'promote' }}">
+                                            <input type="hidden" name="q" value="{{ q }}">
+                                            <button type="submit" class="btn btn-sm btn-outline-secondary">
+                                                {{ "Remove admin" if u.is_admin else "Make admin" }}
+                                            </button>
+                                        </form>
+                                    </div>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <p class="mb-0">No users match "{{ q }}". Try a shorter search.</p>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
