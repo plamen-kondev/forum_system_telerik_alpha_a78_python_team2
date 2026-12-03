@@ -243,6 +243,13 @@ a:focus-visible,
     border-color: var(--hot);
     box-shadow: 0 0 0 3px rgba(200, 49, 43, 0.15);
 }
+.auth-form .form-control.is-invalid {
+    border-color: #dc3545;
+}
+.auth-form .form-control.is-invalid:focus {
+    border-color: #dc3545;
+    box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.2);
+}
 .auth-switch {
     text-align: center;
     margin-top: 1.25rem;
