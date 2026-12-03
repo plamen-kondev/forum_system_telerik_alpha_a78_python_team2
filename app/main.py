@@ -11,6 +11,7 @@ from app.routers.web import home as home_web
 from app.routers.web import auth as auth_web
 from app.routers.api import users as users_api
 from app.routers.web import admin as admin_web
+from app.routers.web import profile as profile_web
 
 
 
@@ -44,3 +45,4 @@ app.include_router(home_web.router)
 app.include_router(auth_web.router)
 app.include_router(users_api.router)
 app.include_router(admin_web.router)
+app.include_router(profile_web.router)
