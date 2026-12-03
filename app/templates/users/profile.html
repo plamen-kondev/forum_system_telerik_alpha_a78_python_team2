@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}Your profile{% endblock %}
+
+{% block content %}
+<div class="auth-wrap">
+    <h1 class="auth-title">{{ user.username }}</h1>
+    <p class="auth-lede">
+        Member since {{ user.created_at.strftime("%B %Y") }}
+        {% if user.is_admin %}<span class="pill pill-admin ms-1">admin</span>{% endif %}
+    </p>
+
+    {% if user.is_blocked %}
+        <div class="form-error" role="alert">
+            Your account is blocked. You can't post takes or replies until an admin unblocks you.
+        </div>
+    {% endif %}
+    {% if saved %}<div class="form-success" role="status">Profile saved.</div>{% endif %}
+
+    <form method="post" action="/profile" class="auth-form" novalidate>
+        <div class="row g-3 mb-3">
+            <div class="col-sm-6">
+                <label for="first_name" class="form-label">First name</label>
+                <input type="text" id="first_name" name="first_name" value="{{ form.first_name or '' }}"
+                       class="form-control {% if errors.first_name %}is-invalid{% endif %}"
+                       autocomplete="given-name" required>
+                {% if errors.first_name %}<div class="invalid-feedback">{{ errors.first_name }}</div>{% endif %}
+            </div>
+            <div class="col-sm-6">
+                <label for="last_name" class="form-label">Last name</label>
+                <input type="text" id="last_name" name="last_name" value="{{ form.last_name or '' }}"
+                       class="form-control {% if errors.last_name %}is-invalid{% endif %}"
+                       autocomplete="family-name" required>
+                {% if errors.last_name %}<div class="invalid-feedback">{{ errors.last_name }}</div>{% endif %}
+            </div>
+        </div>
+        <div class="mb-3">
+            <label for="email" class="form-label">Email</label>
+            <input type="email" id="email" name="email" value="{{ form.email or '' }}"
+                   class="form-control {% if errors.email %}is-invalid{% endif %}"
+                   autocomplete="email" required>
+            {% if errors.email %}<div class="invalid-feedback">{{ errors.email }}</div>{% endif %}
+        </div>
+        <div class="mb-4">
+            <label for="username" class="form-label">Username</label>
+            <!-- disabled: shown but never sent with the form, usernames can't change -->
+            <input type="text" id="username" value="{{ user.username }}" class="form-control"
+                   aria-describedby="username-help" disabled>
+            <div id="username-help" class="form-text">Usernames can't be changed.</div>
+        </div>
+
+        <button type="submit" class="btn btn-hot w-100">Save changes</button>
+    </form>
+</div>
+{% endblock %}
