@@ -1,0 +1,140 @@
+
+import pytest
+from unittest.mock import patch, MagicMock
+
+from app.services import reply_service
+from app.common.exceptions import (
+    ForbiddenError,
+    NotFoundError,
+    BadRequestError,
+)
+from app.models.reply import Reply, ReplyCreate, ReplyUpdate
+
+
+@pytest.fixture
+def user():
+    return MagicMock(id=1, is_admin=False)
+
+
+@pytest.fixture
+def reply():
+    return MagicMock(id=10, author_id=1)
+
+
+@patch("app.services.reply_service.reply_repository")
+@patch("app.services.reply_service.topic_repository")
+def test_get_replies(mock_topic_repo, mock_reply_repo):
+    mock_topic_repo.get_topic_by_id.return_value = MagicMock(is_locked=False)
+    mock_reply_repo.get_by_topic.return_value = []
+
+    result = reply_service.get_replies(5)
+
+    assert result == []
+    mock_reply_repo.get_by_topic.assert_called_once_with(5)
+
+
+@patch("app.services.reply_service.reply_repository")
+def test_get_reply_not_found(mock_repo):
+    mock_repo.get_by_id.return_value = None
+
+    with pytest.raises(NotFoundError):
+        reply_service.get_reply(10)
+
+
+@patch("app.services.reply_service.reply_repository")
+def test_get_reply_success(mock_repo, reply):
+    mock_repo.get_by_id.return_value = reply
+
+    result = reply_service.get_reply(10)
+
+    assert result == reply
+
+
+@patch("app.services.reply_service.reply_repository")
+@patch("app.services.reply_service.topic_repository")
+def test_create_reply_success(mock_topic_repo, mock_reply_repo, user):
+    topic = MagicMock(is_locked=False)
+    mock_topic_repo.get_topic_by_id.return_value = topic
+    mock_reply_repo.create.return_value = 10
+    created_reply = MagicMock(id=10)
+    mock_reply_repo.get_by_id.return_value = created_reply
+
+    data = ReplyCreate(content="This is a test reply")
+
+    result = reply_service.create_reply(5, data, user)
+
+    assert result == created_reply
+    mock_reply_repo.create.assert_called_once_with(
+        topic_id=5,
+        author_id=user.id,
+        content=data.content,
+    )
+
+
+@patch("app.services.reply_service.topic_repository")
+def test_create_reply_topic_not_found(mock_topic_repo, user):
+    mock_topic_repo.get_topic_by_id.return_value = None
+
+    data = ReplyCreate(content="This is a test reply")
+
+    with pytest.raises(NotFoundError):
+        reply_service.create_reply(5, data, user)
+
+
+@patch("app.services.reply_service.topic_repository")
+def test_create_reply_topic_locked(mock_topic_repo, user):
+    mock_topic_repo.get_topic_by_id.return_value = MagicMock(is_locked=True)
+
+    data = ReplyCreate(content="This is a test reply")
+
+    with pytest.raises(BadRequestError):
+        reply_service.create_reply(5, data, user)
+
+
+@patch("app.services.reply_service.reply_repository")
+def test_update_reply_success(mock_repo, user, reply):
+    mock_repo.get_by_id.return_value = reply
+    data = ReplyUpdate(content="Updated reply")
+
+    result = reply_service.update_reply(10, data, user)
+
+    assert result == reply
+    mock_repo.update.assert_called_once_with(10, "Updated reply")
+
+
+@patch("app.services.reply_service.reply_repository")
+def test_update_reply_forbidden(mock_repo, user):
+    mock_repo.get_by_id.return_value = MagicMock(author_id=99)
+    data = ReplyUpdate(content="Updated reply")
+
+    with pytest.raises(ForbiddenError):
+        reply_service.update_reply(10, data, user)
+
+
+@patch("app.services.reply_service.reply_repository")
+def test_delete_reply_success(mock_repo, user, reply):
+    mock_repo.get_by_id.return_value = reply
+
+    result = reply_service.delete_reply(10, user)
+
+    assert result is None
+    mock_repo.delete.assert_called_once_with(10)
+
+
+@patch("app.services.reply_service.reply_repository")
+def test_delete_reply_admin(mock_repo, reply):
+    mock_repo.get_by_id.return_value = reply
+    admin = MagicMock(id=99, is_admin=True)
+
+    result = reply_service.delete_reply(10, admin)
+
+    assert result is None
+    mock_repo.delete.assert_called_once_with(10)
+
+
+@patch("app.services.reply_service.reply_repository")
+def test_delete_reply_forbidden(mock_repo, user):
+    mock_repo.get_by_id.return_value = MagicMock(author_id=99)
+
+    with pytest.raises(ForbiddenError):
+        reply_service.delete_reply(10, user)
