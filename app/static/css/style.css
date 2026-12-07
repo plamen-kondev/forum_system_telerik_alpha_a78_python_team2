@@ -380,3 +380,34 @@ a:focus-visible,
 [data-bs-theme="dark"] .admin-table {
     --bs-table-bg: transparent;   /* let the card colour show through */
 }
+
+/* ===== Profile tabs ===== */
+.profile-wrap {
+    max-width: 640px;   /* wider than login/register, room for the topic lists */
+}
+.profile-tabs {
+    gap: 0.25rem;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 1.5rem;
+}
+.profile-tabs .nav-link {
+    color: var(--muted);
+    font-weight: 600;
+    background: none;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;   /* the active underline sits on the bar's line */
+    padding: 0.6rem 0.9rem;
+}
+.profile-tabs .nav-link:hover {
+    color: var(--ink);
+}
+.profile-tabs .nav-link.active {
+    color: var(--ink);
+    border-bottom-color: var(--hot);
+}
+.tab-count {
+    color: var(--muted);
+    font-weight: 400;
+    margin-left: 0.2rem;
+}

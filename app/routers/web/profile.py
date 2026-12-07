@@ -5,7 +5,7 @@ from app.common.auth import get_optional_user
 from app.common.exceptions import ConflictError
 from app.common.templates import templates
 from app.models.user import User, UserUpdate
-from app.services import user_service
+from app.services import user_service, profile_service
 
 router = APIRouter(include_in_schema=False)
 
@@ -22,7 +22,14 @@ def _render(request: Request, user: User, form: dict, errors: dict, saved: bool 
     return templates.TemplateResponse(
         request,
         "users/profile.html",
-        {"user": user, "form": form, "errors": errors, "saved": saved},
+        {
+            "user": user,
+            "form": form,
+            "errors": errors,
+            "saved": saved,
+            "my_topics": profile_service.get_my_topics(user),
+            "participated": profile_service.get_participated_topics(user),
+        },
         status_code=status_code,
     )
 
