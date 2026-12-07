@@ -19,6 +19,12 @@ uvicorn app.main:app --reload
 ```
 Open http://127.0.0.1:8000/docs 
 
+## Database
+
+![Database relations](docs/er-diagram.png)
+
+Source: [docs/er-diagram.md](docs/er-diagram.md)
+
 ## Project Management
 
 Our team uses Trello to organize development tasks, assign responsibilities,
