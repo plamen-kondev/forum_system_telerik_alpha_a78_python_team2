@@ -16,3 +16,6 @@ class TopicPreview(BaseModel):
     category_name: str
     created_at: datetime
     reply_count: int
+    # Only filled on the profile page, public lists never contain private topics
+    is_private: bool = False
+    is_locked: bool = False

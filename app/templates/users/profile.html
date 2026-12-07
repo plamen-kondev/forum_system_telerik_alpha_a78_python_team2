@@ -2,54 +2,118 @@
 
 {% block title %}Your profile{% endblock %}
 
+{# One list item, shared by both topic tabs #}
+{% macro topic_item(topic, show_author=False) %}
+    <li class="take">
+        <a href="/topics/{{ topic.id }}" class="take-title">{{ topic.title }}</a>
+        <div class="take-meta">
+            <span>
+                {% if show_author %}Posted by <strong>{{ topic.author_username }}</strong> in {% endif %}{{ topic.category_name }}
+            </span>
+            <span>{{ topic.created_at.strftime('%d %b %Y') }}</span>
+            <span>{{ topic.reply_count }} {{ "reply" if topic.reply_count == 1 else "replies" }}</span>
+            {% if topic.is_private %}<span class="pill">private</span>{% endif %}
+            {% if topic.is_locked %}<span class="pill">locked</span>{% endif %}
+        </div>
+    </li>
+{% endmacro %}
+
 {% block content %}
-<div class="auth-wrap">
+<div class="auth-wrap profile-wrap">
     <h1 class="auth-title">{{ user.username }}</h1>
     <p class="auth-lede">
         Member since {{ user.created_at.strftime("%B %Y") }}
         {% if user.is_admin %}<span class="pill pill-admin ms-1">admin</span>{% endif %}
     </p>
 
-    {% if user.is_blocked %}
-        <div class="form-error" role="alert">
-            Your account is blocked. You can't post takes or replies until an admin unblocks you.
-        </div>
-    {% endif %}
-    {% if saved %}<div class="form-success" role="status">Profile saved.</div>{% endif %}
+    <!-- Bootstrap tabs: switching happens in the browser, no page reload -->
+    <ul class="nav profile-tabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="account-tab" data-bs-toggle="tab" data-bs-target="#account"
+                    type="button" role="tab" aria-controls="account" aria-selected="true">Account</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="topics-tab" data-bs-toggle="tab" data-bs-target="#my-topics"
+                    type="button" role="tab" aria-controls="my-topics" aria-selected="false">
+                Your topics <span class="tab-count">{{ my_topics|length }}</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="participated-tab" data-bs-toggle="tab" data-bs-target="#participated"
+                    type="button" role="tab" aria-controls="participated" aria-selected="false">
+                Participated in <span class="tab-count">{{ participated|length }}</span>
+            </button>
+        </li>
+    </ul>
 
-    <form method="post" action="/profile" class="auth-form" novalidate>
-        <div class="row g-3 mb-3">
-            <div class="col-sm-6">
-                <label for="first_name" class="form-label">First name</label>
-                <input type="text" id="first_name" name="first_name" value="{{ form.first_name or '' }}"
-                       class="form-control {% if errors.first_name %}is-invalid{% endif %}"
-                       autocomplete="given-name" required>
-                {% if errors.first_name %}<div class="invalid-feedback">{{ errors.first_name }}</div>{% endif %}
-            </div>
-            <div class="col-sm-6">
-                <label for="last_name" class="form-label">Last name</label>
-                <input type="text" id="last_name" name="last_name" value="{{ form.last_name or '' }}"
-                       class="form-control {% if errors.last_name %}is-invalid{% endif %}"
-                       autocomplete="family-name" required>
-                {% if errors.last_name %}<div class="invalid-feedback">{{ errors.last_name }}</div>{% endif %}
-            </div>
-        </div>
-        <div class="mb-3">
-            <label for="email" class="form-label">Email</label>
-            <input type="email" id="email" name="email" value="{{ form.email or '' }}"
-                   class="form-control {% if errors.email %}is-invalid{% endif %}"
-                   autocomplete="email" required>
-            {% if errors.email %}<div class="invalid-feedback">{{ errors.email }}</div>{% endif %}
-        </div>
-        <div class="mb-4">
-            <label for="username" class="form-label">Username</label>
-            <!-- disabled: shown but never sent with the form, usernames can't change -->
-            <input type="text" id="username" value="{{ user.username }}" class="form-control"
-                   aria-describedby="username-help" disabled>
-            <div id="username-help" class="form-text">Usernames can't be changed.</div>
+    <div class="tab-content">
+        <div class="tab-pane fade show active" id="account" role="tabpanel" aria-labelledby="account-tab">
+            {% if user.is_blocked %}
+                <div class="form-error" role="alert">
+                    Your account is blocked. You can't post takes or replies until an admin unblocks you.
+                </div>
+            {% endif %}
+            {% if saved %}<div class="form-success" role="status">Profile saved.</div>{% endif %}
+
+            <form method="post" action="/profile" class="auth-form" novalidate>
+                <div class="row g-3 mb-3">
+                    <div class="col-sm-6">
+                        <label for="first_name" class="form-label">First name</label>
+                        <input type="text" id="first_name" name="first_name" value="{{ form.first_name or '' }}"
+                               class="form-control {% if errors.first_name %}is-invalid{% endif %}"
+                               autocomplete="given-name" required>
+                        {% if errors.first_name %}<div class="invalid-feedback">{{ errors.first_name }}</div>{% endif %}
+                    </div>
+                    <div class="col-sm-6">
+                        <label for="last_name" class="form-label">Last name</label>
+                        <input type="text" id="last_name" name="last_name" value="{{ form.last_name or '' }}"
+                               class="form-control {% if errors.last_name %}is-invalid{% endif %}"
+                               autocomplete="family-name" required>
+                        {% if errors.last_name %}<div class="invalid-feedback">{{ errors.last_name }}</div>{% endif %}
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label for="email" class="form-label">Email</label>
+                    <input type="email" id="email" name="email" value="{{ form.email or '' }}"
+                           class="form-control {% if errors.email %}is-invalid{% endif %}"
+                           autocomplete="email" required>
+                    {% if errors.email %}<div class="invalid-feedback">{{ errors.email }}</div>{% endif %}
+                </div>
+                <div class="mb-4">
+                    <label for="username" class="form-label">Username</label>
+                    <!-- disabled: shown but never sent with the form, usernames can't change -->
+                    <input type="text" id="username" value="{{ user.username }}" class="form-control"
+                           aria-describedby="username-help" disabled>
+                    <div id="username-help" class="form-text">Usernames can't be changed.</div>
+                </div>
+
+                <button type="submit" class="btn btn-hot w-100">Save changes</button>
+            </form>
         </div>
 
-        <button type="submit" class="btn btn-hot w-100">Save changes</button>
-    </form>
+        <div class="tab-pane fade" id="my-topics" role="tabpanel" aria-labelledby="topics-tab">
+            {% if my_topics %}
+                <ul class="take-list">
+                    {% for topic in my_topics %}{{ topic_item(topic) }}{% endfor %}
+                </ul>
+            {% else %}
+                <div class="empty-state">
+                    <p class="mb-0">You haven't posted a take yet. <a href="/topics/new">Post your first take</a></p>
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="tab-pane fade" id="participated" role="tabpanel" aria-labelledby="participated-tab">
+            {% if participated %}
+                <ul class="take-list">
+                    {% for topic in participated %}{{ topic_item(topic, show_author=True) }}{% endfor %}
+                </ul>
+            {% else %}
+                <div class="empty-state">
+                    <p class="mb-0">You haven't replied to any takes yet.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
 </div>
 {% endblock %}
