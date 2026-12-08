@@ -1,10 +1,10 @@
 
 import pytest
-from app.models.topic import Topic, TopicCreate
+from app.models.topic import Topic, TopicCreate, TopicUpdate
 from app.models.user import Role
 from app.services import topic_service
 from app.repositories import topic_repository
-from app.common.exceptions import NotFoundError, AppError, ForbiddenError
+from app.common.exceptions import BadRequestError, NotFoundError, AppError, ForbiddenError
 from datetime import datetime
 from app.common.auth import User
 
@@ -24,6 +24,13 @@ def public_topic():
 @pytest.fixture
 def private_topic(public_topic):
     return public_topic.model_copy(update={"is_private": True})
+
+@pytest.fixture
+def updated_public_topic(public_topic):
+    return public_topic.model_copy(update={
+        'title': 'An updated title',
+        'content': 'Updated content used for unit testing'
+    })
 
 @pytest.fixture
 def topic_author():
@@ -277,3 +284,176 @@ def test_get_public_topics_with_filters(monkeypatch, public_topic):
     )
 
     assert result == [public_topic]
+
+
+
+
+def test_update_topic_success(monkeypatch, public_topic, topic_author, updated_public_topic):
+
+    data = TopicUpdate(
+        title = 'An updated title',
+        content = 'Updated content used for unit testing'
+    )
+
+    topics = iter([public_topic, updated_public_topic])
+
+    monkeypatch.setattr(
+        topic_repository,
+        'get_topic_by_id',
+        lambda topic_id: next(topics)
+    )
+
+
+    monkeypatch.setattr(
+        topic_repository,
+        'update_topic',
+        lambda topic_id, title, content: 1
+    )
+
+
+    result = topic_service.update_topic(public_topic.id, data, topic_author)
+
+    assert result == updated_public_topic
+
+
+def test_update_topic_not_found(monkeypatch, topic_author):
+
+    data = TopicUpdate(
+        title = 'An updated title',
+        content = 'Updated content used for unit testing'
+    )
+
+    monkeypatch.setattr(
+        topic_repository,
+        'get_topic_by_id',
+        lambda topic_id: None
+    )
+
+    with pytest.raises(NotFoundError):
+        topic_service.update_topic(5000, data, topic_author)
+
+
+
+def test_update_topic_not_author(monkeypatch, public_topic, regular_user):
+
+    data = TopicUpdate(
+        title = 'An updated title',
+        content = 'Updated content used for unit testing'
+    )
+
+    monkeypatch.setattr(
+        topic_repository,
+        'get_topic_by_id',
+        lambda topic_id: public_topic
+    )
+
+    with pytest.raises(ForbiddenError):
+        topic_service.update_topic(public_topic.id, data, regular_user)
+
+
+def test_update_locked_topic(monkeypatch, public_topic, topic_author):
+
+    data = TopicUpdate(
+        title = 'An updated title',
+        content = 'Updated content used for unit testing'
+    )
+
+    locked_public_topic = public_topic.model_copy(update={"is_locked": True})
+
+    monkeypatch.setattr(
+        topic_repository,
+        'get_topic_by_id',
+        lambda topic_id: locked_public_topic
+    )
+
+    with pytest.raises(ForbiddenError):
+        topic_service.update_topic(locked_public_topic.id, data, topic_author)
+
+
+def test_update_no_fields(monkeypatch, public_topic, topic_author):
+    data = TopicUpdate(
+        title =  None,
+        content = None
+    )
+
+    monkeypatch.setattr(
+        topic_repository,
+        'get_topic_by_id',
+        lambda topic_id: public_topic
+    )
+
+    with pytest.raises(BadRequestError):
+        topic_service.update_topic(public_topic.id, data, topic_author)
+
+
+def test_delete_topic_as_author(monkeypatch, public_topic, topic_author):
+    deleted_ids = []
+    def fake_delete_topic(topic_id):
+        deleted_ids.append(topic_id)
+        return 1
+    
+    monkeypatch.setattr(
+        topic_repository,
+        'get_topic_by_id',
+        lambda topic_id: public_topic
+    )
+
+    monkeypatch.setattr(
+        topic_repository,
+        'delete_topic',
+        fake_delete_topic
+    )
+
+
+
+    topic_service.delete_topic(public_topic.id, topic_author)
+
+    assert deleted_ids == [public_topic.id]
+
+
+def test_delete_topic_as_admin(monkeypatch, public_topic, admin_user):
+    deleted_ids = []
+    def fake_delete_topic(topic_id):
+        deleted_ids.append(topic_id)
+        return 1
+    
+    monkeypatch.setattr(
+        topic_repository,
+        'get_topic_by_id',
+        lambda topic_id: public_topic
+    )
+
+    monkeypatch.setattr(
+        topic_repository,
+        'delete_topic',
+        fake_delete_topic
+    )
+
+
+
+    topic_service.delete_topic(public_topic.id, admin_user)
+
+    assert deleted_ids == [public_topic.id]
+
+def test_delete_topic_access_denied(monkeypatch, public_topic, regular_user):
+    
+    monkeypatch.setattr(
+        topic_repository,
+        'get_topic_by_id',
+        lambda topic_id: public_topic
+    )
+
+    with pytest.raises(ForbiddenError):
+        topic_service.delete_topic(public_topic.id, regular_user)
+
+
+def test_delete_topic_not_found(monkeypatch, topic_author):
+
+    monkeypatch.setattr(
+        topic_repository,
+        'get_topic_by_id',
+        lambda topic_id: None
+    )
+
+    with pytest.raises(NotFoundError):
+        topic_service.delete_topic(5000, topic_author)

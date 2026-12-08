@@ -1,8 +1,8 @@
 from typing import Literal
 
-from app.models.topic import Topic,TopicCreate
+from app.models.topic import Topic,TopicCreate, TopicUpdate
 from app.repositories import topic_repository
-from app.common.exceptions import AppError, NotFoundError, ForbiddenError
+from app.common.exceptions import AppError, NotFoundError, ForbiddenError, BadRequestError
 from app.common.auth import User
 
 
@@ -45,3 +45,32 @@ def get_public_topics(
                     sort_by: Literal['created_at', 'reply_count'] = 'created_at') -> list[Topic]:
 
     return topic_repository.get_public_topics(search, category_id, sort_order, sort_by)
+
+def update_topic(
+        topic_id: int,
+        data: TopicUpdate,
+        user: User
+) -> Topic:
+    topic = get_topic_by_id(topic_id, user)
+
+    if topic.author_id != user.id:
+        raise ForbiddenError('You can only edit your own topics.')
+
+    if topic.is_locked:
+        raise ForbiddenError('Cannot edit a locked topic.')
+    if data.title is None and data.content is None:
+        raise BadRequestError('No fields provided for update')   
+    topic_repository.update_topic(topic.id, data.title, data.content)
+    return get_topic_by_id(topic_id, user)
+
+
+def delete_topic(
+        topic_id: int,
+        user: User
+) -> None:
+    topic = get_topic_by_id(topic_id, user)
+
+    if user.id != topic.author_id and not user.is_admin:
+        raise ForbiddenError('You cannot delete another authors topic.')
+
+    topic_repository.delete_topic(topic_id)

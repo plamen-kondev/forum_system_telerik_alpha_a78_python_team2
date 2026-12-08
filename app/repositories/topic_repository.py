@@ -65,3 +65,31 @@ def get_public_topics(
         
     rows = read_query(sql, tuple(params))
     return [Topic.from_row(row) for row in rows]
+
+def update_topic(
+        topic_id: int,
+        title: str | None = None,
+        content: str | None = None
+    ) -> int:
+    updates = []
+    params = []
+
+    if title is not None:
+        updates.append('title = ?')
+        params.append(title)
+    if content is not None:
+        updates.append('content = ?')
+        params.append(content)
+    if not updates:
+        return 0
+    
+    sql = f'UPDATE topics SET {', '.join(updates)} WHERE id = ?'
+    params.append(topic_id)
+    return update_query(sql, tuple(params))
+
+def delete_topic(
+        topic_id: int
+) -> int:
+
+    sql = 'DELETE FROM topics WHERE id = ?'
+    return update_query(sql, (topic_id,))
