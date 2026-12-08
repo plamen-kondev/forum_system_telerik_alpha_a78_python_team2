@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, Path, Query
-from app.models.topic import Topic, TopicCreate
+from app.models.topic import Topic, TopicCreate, TopicUpdate
 from app.services import topic_service
 from app.common.auth import require_not_blocked, get_optional_user
 from app.models.user import User
@@ -45,3 +45,30 @@ def get_public_topics(search : str | None = None,
 
     return topic_service.get_public_topics(search, category_id, sort_order, sort_by)
 
+@router.patch(
+    '/{topic_id}',
+    response_model=Topic,
+    status_code=200,
+    summary='Update a topic',
+    description='Update a topic by title or content'
+)
+def update_topic(
+    data: TopicUpdate,
+    topic_id: int = Path(gt=0),
+    user: User = Depends(require_not_blocked)
+) -> Topic:
+
+    return topic_service.update_topic(topic_id, data, user)
+
+
+@router.delete(
+    '/{topic_id}',
+    status_code=204,
+    summary='Delete a topic',
+    description='Delete a topic by id'
+)
+def delete_topic(
+    topic_id: int = Path(gt=0),
+    user: User = Depends(require_not_blocked)
+) -> None:
+    topic_service.delete_topic(topic_id, user)

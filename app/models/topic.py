@@ -20,6 +20,10 @@ class TopicCreate(BaseModel):
     content: Content
     category_id: int = Field(gt=0)
 
+class TopicUpdate(BaseModel):
+    title: Title | None = None
+    content: Content | None = None
+
 class Topic(BaseModel):
     id: int
     author_id: int = Field(gt=0)
