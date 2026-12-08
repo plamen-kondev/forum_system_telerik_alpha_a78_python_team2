@@ -1,14 +1,17 @@
 
+from datetime import datetime
+
 import pytest
 from unittest.mock import patch, MagicMock
 
+from app.repositories import reply_repository
 from app.services import reply_service
 from app.common.exceptions import (
     ForbiddenError,
     NotFoundError,
     BadRequestError,
 )
-from app.models.reply import Reply, ReplyCreate, ReplyUpdate
+from app.models.reply import Reply, ReplyCreate, ReplyPreview, ReplyUpdate
 
 
 @pytest.fixture
@@ -138,3 +141,51 @@ def test_delete_reply_forbidden(mock_repo, user):
 
     with pytest.raises(ForbiddenError):
         reply_service.delete_reply(10, user)
+        
+def test_get_reply_previews_success(monkeypatch):
+
+    expected = ReplyPreview(
+        id=1,
+        topic_id=1,
+        author_id=2,
+        content='Pineapple on pizza is a crime.',
+        created_at=datetime.now(),
+        author_username='testuser'
+    )
+
+    monkeypatch.setattr(
+        reply_service.topic_service,
+        'get_topic_by_id',
+        lambda topic_id, user: None
+    )
+
+    monkeypatch.setattr(
+        reply_repository,
+        'get_previews_by_topic',
+        lambda topic_id: [expected]
+    )
+
+    result = reply_service.get_reply_previews(1, None)
+
+    assert result == [expected]
+
+
+def test_get_reply_previews_access_denied(monkeypatch):
+
+    def deny_access(topic_id, user):
+        raise ForbiddenError('Access Denied')
+
+    monkeypatch.setattr(
+        reply_service.topic_service,
+        'get_topic_by_id',
+        deny_access
+    )
+
+    monkeypatch.setattr(
+        reply_repository,
+        'get_previews_by_topic',
+        lambda topic_id: pytest.fail('Repository should not be called')
+    )
+
+    with pytest.raises(ForbiddenError):
+        reply_service.get_reply_previews(1, None)

@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block title %}Opinions{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row g-5">
+
+        <div class="col-lg-8">
+            <h1 class="home-title">Browse opinions</h1>
+            <p class="lede">
+                Explore unpopular opinions and join the discussion.
+            </p>
+
+            <div class="d-flex flex-wrap gap-3 align-items-center mb-5">
+                {% if user %}
+                    <a href="/topics/new" class="btn btn-hot">Post a take</a>
+                {% else %}
+                    <a href="/register" class="btn btn-hot">Create an account</a>
+                {% endif %}
+            </div>
+
+            <h2 class="section-title">All takes</h2>
+
+            {% if topics %}
+                <ul class="take-list">
+                    {% for topic in topics %}
+                        <li class="take">
+                            <a href="/topics/{{ topic.id }}" class="take-title">
+                                {{ topic.title }}
+                            </a>
+                                <div class="take-meta">
+                                    <span>
+                                        Posted by <strong>{{ topic.author_username }}</strong>
+                                        in {{ topic.category_name }}
+                                    </span>
+
+                                    <span>{{ topic.created_at.strftime('%d %b %Y') }}</span>
+
+                                    <span class="take-replies">
+                                        {{ topic.reply_count }}
+                                        {{ "reply" if topic.reply_count == 1 else "replies" }}
+                                    </span>
+
+                                    {% if topic.is_locked %}
+                                        <span>
+                                            <i class="bi bi-lock-fill"></i> Locked
+                                        </span>
+                                    {% endif %}
+                                </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <div class="empty-state">
+                    <p class="mb-0">No takes found.</p>
+                </div>
+            {% endif %}
+        </div>
+
+        <aside class="col-lg-4">
+            <section class="side-block">
+                <h2>Categories</h2>
+                <ul class="category-list">
+                    {% for category in categories %}
+                        <li>
+                            <a href="/topics?category={{ category.id }}">
+                                {{ category.name }}
+                            </a>
+                            <span>{{ category.topic_count }}</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </section>
+        </aside>
+
+    </div>
+</div>
+{% endblock %}

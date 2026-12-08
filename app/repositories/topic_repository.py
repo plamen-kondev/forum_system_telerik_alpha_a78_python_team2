@@ -1,7 +1,8 @@
 from typing import Literal
 
 from app.database import read_query, insert_query, update_query
-from app.models.topic import Topic
+from app.models.topic import Topic, TopicDetail
+from app.models.home import TopicPreview
 
 _TOPIC_COLUMNS = 'id, author_id, category_id, title, content, is_locked, is_private, best_reply_id, created_at, updated_at'
 
@@ -93,3 +94,94 @@ def delete_topic(
 
     sql = 'DELETE FROM topics WHERE id = ?'
     return update_query(sql, (topic_id,))
+
+
+def get_public_previews(
+        search: str | None = None,
+        category_id: int | None = None,
+        sort_order: Literal['asc', 'desc'] = 'desc',
+        sort_by: Literal['created_at', 'reply_count'] = 'created_at'
+) -> list[TopicPreview]:
+
+    sql = """
+        SELECT t.id, t.title, u.username, c.name,
+               t.created_at, COUNT(r.id), t.is_locked
+        FROM topics t
+        JOIN users u ON u.id = t.author_id
+        JOIN categories c ON c.id = t.category_id
+        LEFT JOIN replies r ON r.topic_id = t.id
+        WHERE t.is_private = FALSE
+    """
+
+    params = []
+
+    if search:
+        pattern = f'%{search}%'
+        sql += ' AND (t.title LIKE ? OR t.content LIKE ?)'
+        params.extend([pattern, pattern])
+
+    if category_id is not None:
+        sql += ' AND t.category_id = ?'
+        params.append(category_id)
+
+    sql += """
+        GROUP BY t.id, t.title, u.username, c.name,
+                 t.created_at, t.is_locked
+    """
+
+    if sort_by == 'reply_count':
+        sql += ' ORDER BY COUNT(r.id)'
+    else:
+        sql += ' ORDER BY t.created_at'
+
+    if sort_order == 'asc':
+        sql += ' ASC'
+    else:
+        sql += ' DESC'
+
+    sql += ', t.id DESC'
+
+    rows = read_query(sql, tuple(params))
+
+    return [
+        TopicPreview(
+            id=id,
+            title=title,
+            author_username=username,
+            category_name=category,
+            created_at=created_at,
+            reply_count=reply_count,
+            is_locked=bool(is_locked)
+        )
+        for id, title, username, category, created_at,
+            reply_count, is_locked in rows
+    ]
+
+
+def get_topic_detail(topic_id: int) -> TopicDetail | None:
+    rows = read_query(
+        """
+        SELECT t.id, t.author_id, t.category_id,
+               t.title, t.content, t.is_locked,
+               t.is_private, t.best_reply_id,
+               t.created_at, t.updated_at,
+               u.username, c.name
+        FROM topics t
+        JOIN users u ON u.id = t.author_id
+        JOIN categories c ON c.id = t.category_id
+        WHERE t.id = ?
+        """,
+        (topic_id,)
+    )
+
+    if not rows:
+        return None
+
+    row = rows[0]
+    topic = Topic.from_row(row[:10])
+
+    return TopicDetail(
+        **topic.model_dump(),
+        author_username=row[10],
+        category_name=row[11]
+    )

@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block title %}{{ topic.title }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row g-5">
+
+        <div class="col-lg-8">
+            <a href="/topics" class="link-quiet">
+                &larr; Back to opinions
+            </a>
+
+            <h1 class="home-title mt-4">{{ topic.title }}</h1>
+
+            <div class="take-meta mb-4">
+                <span>
+                    Posted by <strong>{{ topic.author_username }}</strong>
+                    in {{ topic.category_name }}
+                </span>
+
+                <span>{{ topic.created_at.strftime('%d %b %Y') }}</span>
+
+                {% if topic.is_locked %}
+                    <span>
+                        <i class="bi bi-lock-fill"></i> Locked
+                    </span>
+                {% endif %}
+            </div>
+
+            <p class="lede">{{ topic.content }}</p>
+
+            <hr class="my-5">
+
+            <h2 class="section-title">Arguments</h2>
+
+            {% if replies %}
+                <ul class="take-list">
+                    {% for reply in replies %}
+                        <li class="take">
+                            <div class="take-meta mb-2">
+                                <span><strong>{{ reply.author_username }}</strong></span>
+                                <span>{{ reply.created_at.strftime('%d %b %Y') }}</span>
+                            </div>
+
+                            <p class="mb-0">{{ reply.content }}</p>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <div class="empty-state">
+                    <p class="mb-0">No arguments yet. Be the first to challenge this opinion.</p>
+                </div>
+            {% endif %}
+        </div>
+
+        <aside class="col-lg-4">
+            <section class="side-block">
+                <h2>House rule</h2>
+                <p>Challenge opinions, not people.</p>
+            </section>
+        </aside>
+
+    </div>
+</div>
+{% endblock %}

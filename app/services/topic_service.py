@@ -1,6 +1,7 @@
 from typing import Literal
 
-from app.models.topic import Topic,TopicCreate, TopicUpdate
+from app.models.home import TopicPreview
+from app.models.topic import Topic,TopicCreate, TopicDetail, TopicUpdate
 from app.repositories import topic_repository
 from app.common.exceptions import AppError, NotFoundError, ForbiddenError, BadRequestError
 from app.common.auth import User
@@ -74,3 +75,24 @@ def delete_topic(
         raise ForbiddenError('You cannot delete another authors topic.')
 
     topic_repository.delete_topic(topic_id)
+
+
+def get_public_topic_previews(
+        search: str | None = None,
+        category_id: int | None = None,
+        sort_order: Literal['asc', 'desc'] = 'desc',
+        sort_by: Literal['created_at', 'reply_count'] = 'created_at') -> list[TopicPreview]:
+    
+    return topic_repository.get_public_previews(
+        search, category_id, sort_order, sort_by
+    )
+
+def get_topic_detail(topic_id: int, user: User | None ) -> TopicDetail:
+    get_topic_by_id(topic_id, user)
+
+    topic = topic_repository.get_topic_detail(topic_id)
+
+    if topic is None:
+        raise NotFoundError('Topic is not found')
+
+    return topic

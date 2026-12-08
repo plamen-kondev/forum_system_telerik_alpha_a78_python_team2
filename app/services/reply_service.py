@@ -4,10 +4,11 @@ from app.common.exceptions import (
     NotFoundError,
     BadRequestError,
 )
-from app.models.reply import Reply, ReplyCreate, ReplyUpdate
+from app.models.reply import Reply, ReplyCreate, ReplyPreview, ReplyUpdate
 from app.models.user import User
 from app.repositories import reply_repository, topic_repository
 from app.database import read_query
+from app.services import topic_service
 
 
 
@@ -74,3 +75,8 @@ def _ensure_topic_not_locked(topic_id: int) -> None:
         raise BadRequestError(
             "This topic is locked and cannot receive replies"
         )
+
+
+def get_reply_previews(topic_id: int, user: User | None) -> list[ReplyPreview]:
+    topic_service.get_topic_by_id(topic_id, user)
+    return reply_repository.get_previews_by_topic(topic_id)

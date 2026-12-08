@@ -61,3 +61,6 @@ class ReplyOut(BaseModel):
     @classmethod
     def from_reply(cls, reply: Reply) -> "ReplyOut":
         return cls(**reply.model_dump())
+
+class ReplyPreview(Reply):
+    author_username: str

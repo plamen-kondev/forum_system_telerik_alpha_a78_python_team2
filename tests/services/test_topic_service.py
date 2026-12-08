@@ -1,7 +1,8 @@
 
 import pytest
-from app.models.topic import Topic, TopicCreate, TopicUpdate
+from app.models.topic import Topic, TopicCreate, TopicDetail, TopicUpdate
 from app.models.user import Role
+from app.models.home import TopicPreview
 from app.services import topic_service
 from app.repositories import topic_repository
 from app.common.exceptions import BadRequestError, NotFoundError, AppError, ForbiddenError
@@ -457,3 +458,85 @@ def test_delete_topic_not_found(monkeypatch, topic_author):
 
     with pytest.raises(NotFoundError):
         topic_service.delete_topic(5000, topic_author)
+
+
+def test_get_public_topic_previews(monkeypatch):
+
+    data = TopicPreview(
+        id=  1,
+        title=  'Pineapple belongs on pizza',
+        author_username=  'testuser',
+        category_name=  'Food',
+        created_at= datetime.now(),
+        reply_count= 3,
+        is_private=  False,
+        is_locked= False
+    )
+
+    monkeypatch.setattr(
+        topic_repository,
+        'get_public_previews',
+        lambda search, category_id, sort_order, sort_by: [data]
+    )
+
+    result = topic_service.get_public_topic_previews()
+
+    assert result == [data]
+
+def test_get_topic_detail_success(monkeypatch, public_topic, topic_author):
+
+    expected = TopicDetail(
+        **public_topic.model_dump(),
+        author_username='jsmith',
+        category_name='Food'
+    )
+
+    monkeypatch.setattr(
+        topic_repository,
+        'get_topic_by_id',
+        lambda topic_id: public_topic
+    )
+
+    monkeypatch.setattr(
+        topic_repository,
+        'get_topic_detail',
+        lambda topic_id: expected
+    )
+
+    result = topic_service.get_topic_detail(public_topic.id, topic_author)
+
+    assert result == expected
+
+def test_get_topic_detail_not_found(monkeypatch, public_topic, topic_author):
+
+    monkeypatch.setattr(
+        topic_repository,
+        'get_topic_by_id',
+        lambda topic_id: public_topic
+    )
+
+    monkeypatch.setattr(
+        topic_repository,
+        'get_topic_detail',
+        lambda topic_id: None
+    )
+
+    with pytest.raises(NotFoundError):
+        topic_service.get_topic_detail(public_topic.id, topic_author)
+
+def test_get_topic_detail_access_denied(monkeypatch, private_topic):
+
+    monkeypatch.setattr(
+        topic_repository,
+        'get_topic_by_id',
+        lambda topic_id: private_topic
+    )
+
+    monkeypatch.setattr(
+        topic_repository,
+        'get_topic_detail',
+        lambda topic_id: pytest.fail("Repository should not be called")
+    )
+
+    with pytest.raises(ForbiddenError):
+        topic_service.get_topic_detail(private_topic.id, None)
