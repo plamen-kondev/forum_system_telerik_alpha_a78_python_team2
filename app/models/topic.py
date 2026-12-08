@@ -51,3 +51,8 @@ class Topic(BaseModel):
             created_at=created_at,
             updated_at=updated_at
         )
+
+
+class TopicDetail(Topic):
+    author_username: str
+    category_name: str
