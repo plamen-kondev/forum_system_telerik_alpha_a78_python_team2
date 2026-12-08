@@ -12,6 +12,7 @@ from app.routers.web import auth as auth_web
 from app.routers.api import users as users_api
 from app.routers.web import admin as admin_web
 from app.routers.web import profile as profile_web
+from app.routers.api import tags as tags_api
 
 
 
@@ -46,3 +47,4 @@ app.include_router(auth_web.router)
 app.include_router(users_api.router)
 app.include_router(admin_web.router)
 app.include_router(profile_web.router)
+app.include_router(tags_api.router)
