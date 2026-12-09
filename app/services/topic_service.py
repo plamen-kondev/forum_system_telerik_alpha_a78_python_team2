@@ -52,18 +52,22 @@ def update_topic(
         data: TopicUpdate,
         user: User
 ) -> Topic:
-    topic = get_topic_by_id(topic_id, user)
-
-    if topic.author_id != user.id:
-        raise ForbiddenError('You can only edit your own topics.')
-
-    if topic.is_locked:
-        raise ForbiddenError('Cannot edit a locked topic.')
+    topic = get_editable_topic(topic_id, user)
     if data.title is None and data.content is None:
         raise BadRequestError('No fields provided for update')   
     topic_repository.update_topic(topic.id, data.title, data.content)
     return get_topic_by_id(topic_id, user)
 
+def get_editable_topic(topic_id: int, user: User) -> Topic:
+
+    topic = get_topic_by_id(topic_id, user)
+
+    if topic.author_id != user.id:
+        raise ForbiddenError('You can only edit your own topics.')
+    if topic.is_locked:
+        raise ForbiddenError('Cannot edit a locked topic.')
+
+    return topic
 
 def delete_topic(
         topic_id: int,
