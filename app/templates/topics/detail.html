@@ -11,7 +11,7 @@
                 &larr; Back to opinions
             </a>
 
-            <h1 class="home-title mt-4">{{ topic.title }}</h1>
+            <h1 class="home-title mt-4 text-break">{{ topic.title }}</h1>
 
             <div class="take-meta mb-4">
                 <span>
@@ -28,7 +28,7 @@
                 {% endif %}
             </div>
 
-            <p class="lede">{{ topic.content }}</p>
+            <p class="lede text-break" style="white-space: pre-wrap;">{{ topic.content }}</p>
 
             <hr class="my-5">
 
