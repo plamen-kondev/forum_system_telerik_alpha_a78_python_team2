@@ -411,3 +411,14 @@ a:focus-visible,
     font-weight: 400;
     margin-left: 0.2rem;
 }
+
+
+/* ===== Notification settings ===== */
+.form-switch .form-check-input:checked {
+    background-color: var(--hot);
+    border-color: var(--hot);
+}
+.form-switch .form-check-input:focus {
+    border-color: var(--hot);
+    box-shadow: 0 0 0 3px rgba(200, 49, 43, 0.2);
+}

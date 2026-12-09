@@ -124,3 +124,10 @@ def test_counts_and_mark_all_use_the_users_id(mock_repo):
     assert notification_service.get_unread_count(NIKOL) == 3
     notification_service.mark_all_read(NIKOL)
     mock_repo.mark_all_read.assert_called_once_with(NIKOL.id)
+
+
+
+def test_update_settings_saves_for_the_user(mock_repo):
+    settings = NotificationSettings(notify_own_topics=True, notify_joined_topics=False)
+    assert notification_service.update_settings(NIKOL, settings) == settings
+    mock_repo.save_settings.assert_called_once_with(NIKOL.id, settings)

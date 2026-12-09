@@ -63,3 +63,16 @@ def mark_all_read(user_id: int) -> int:
         "UPDATE notifications SET is_read = TRUE WHERE user_id = ? AND is_read = FALSE",
         (user_id,),
     )
+
+
+
+def save_settings(user_id: int, settings: NotificationSettings) -> None:
+    # Insert the row the first time, update it every time after that
+    insert_query(
+        """INSERT INTO notification_settings (user_id, notify_own_topics, notify_joined_topics)
+           VALUES (?, ?, ?)
+           ON DUPLICATE KEY UPDATE
+               notify_own_topics = VALUES(notify_own_topics),
+               notify_joined_topics = VALUES(notify_joined_topics)""",
+        (user_id, settings.notify_own_topics, settings.notify_joined_topics),
+    )

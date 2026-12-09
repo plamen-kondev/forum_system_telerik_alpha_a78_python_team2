@@ -9,6 +9,12 @@ from app.repositories import notification_repository
 def get_settings(user: User) -> NotificationSettings:
     return _settings_for(user.id)
 
+
+def update_settings(user: User, settings: NotificationSettings) -> NotificationSettings:
+    notification_repository.save_settings(user.id, settings)
+    return settings
+
+
 def notify_new_reply(topic: Topic, reply: Reply, replier: User) -> int:
     """Create notifications for a new reply. Returns how many were created."""
     link = f"/topics/{topic.id}"
