@@ -1,7 +1,8 @@
 from datetime import datetime
 from unittest.mock import patch
 import pytest
-from app.models.notification import NotificationSettings, NotificationType
+from app.common.exceptions import NotFoundError
+from app.models.notification import Notification, NotificationSettings, NotificationType
 from app.models.reply import Reply
 from app.models.topic import Topic
 from app.models.user import Role, User
@@ -82,3 +83,44 @@ def test_settings_turned_off_are_respected(mock_repo):
 
 def test_get_settings_defaults_when_none_saved(mock_repo):
     assert notification_service.get_settings(NIKOL) == NotificationSettings()
+
+
+
+def make_notification(notification_id: int, user_id: int, is_read: bool = False) -> Notification:
+    return Notification(
+        id=notification_id, user_id=user_id, type=NotificationType.REPLY,
+        message="georgi.p replied in ...", link="/topics/1",
+        is_read=is_read, created_at=datetime(2026, 12, 9),
+    )
+
+
+def test_mark_read_someone_elses_notification_raises_not_found(mock_repo):
+    mock_repo.get_by_id.return_value = make_notification(5, user_id=3)   # belongs to Georgi
+    with pytest.raises(NotFoundError):
+        notification_service.mark_read(NIKOL, 5)
+    mock_repo.mark_read.assert_not_called()
+
+
+def test_mark_read_missing_raises_not_found(mock_repo):
+    mock_repo.get_by_id.return_value = None
+    with pytest.raises(NotFoundError):
+        notification_service.mark_read(NIKOL, 999)
+
+
+def test_mark_read_own_notification(mock_repo):
+    mock_repo.get_by_id.side_effect = [make_notification(7, user_id=2), make_notification(7, user_id=2, is_read=True)]
+    result = notification_service.mark_read(NIKOL, 7)
+    mock_repo.mark_read.assert_called_once_with(7)
+    assert result.is_read is True
+
+
+def test_get_recent_defaults_to_ten(mock_repo):
+    notification_service.get_recent(NIKOL)
+    mock_repo.get_recent.assert_called_once_with(NIKOL.id, 10)
+
+
+def test_counts_and_mark_all_use_the_users_id(mock_repo):
+    mock_repo.count_unread.return_value = 3
+    assert notification_service.get_unread_count(NIKOL) == 3
+    notification_service.mark_all_read(NIKOL)
+    mock_repo.mark_all_read.assert_called_once_with(NIKOL.id)

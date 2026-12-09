@@ -1,4 +1,5 @@
-from app.models.notification import NotificationSettings, NotificationType
+from app.common.exceptions import NotFoundError
+from app.models.notification import Notification, NotificationSettings, NotificationType
 from app.models.reply import Reply
 from app.models.topic import Topic
 from app.models.user import User
@@ -36,6 +37,27 @@ def notify_new_reply(topic: Topic, reply: Reply, replier: User) -> int:
             )
             created += 1
     return created
+
+def get_unread_count(user: User) -> int:
+    return notification_repository.count_unread(user.id)
+
+
+def get_recent(user: User, limit: int = 10) -> list[Notification]:
+    return notification_repository.get_recent(user.id, limit)
+
+
+def mark_read(user: User, notification_id: int) -> Notification | None:
+    notification = notification_repository.get_by_id(notification_id)
+    # Someone else's notification looks exactly like a missing one,
+    # so nobody can find out which ids exist
+    if notification is None or notification.user_id != user.id:
+        raise NotFoundError("Notification not found")
+    notification_repository.mark_read(notification_id)
+    return notification_repository.get_by_id(notification_id)
+
+
+def mark_all_read(user: User) -> int:
+    return notification_repository.mark_all_read(user.id)
 
 def _settings_for(user_id: int) -> NotificationSettings:
     # No saved row means the default settings are on

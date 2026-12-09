@@ -11,7 +11,7 @@ class NotificationType(str, Enum):
 class Notification(BaseModel):
     id: int
     user_id: int
-    type: NotificationEnum
+    type: NotificationType
     message: str
     link: str
     is_read: bool
@@ -23,7 +23,7 @@ class Notification(BaseModel):
         return cls(
             id=id,
             user_id=user_id,
-            type=NotificationEnum(type),
+            type=NotificationType(type),
             message=message,
             link=link,
             is_read=bool(is_read),
