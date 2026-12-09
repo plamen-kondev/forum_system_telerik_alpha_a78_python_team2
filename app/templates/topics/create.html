@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}Post a take{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+
+            <a href="/topics" class="link-quiet">Back to opinions</a>
+
+            <h1 class="home-title mt-4">Post a take</h1>
+            <p class="lede">
+                Share your unpopular opinion and start a discussion.
+            </p>
+
+            <form method="post" action="/topics/new" novalidate>
+
+            <div class="mb-3">
+                <label for="title" class="form-label">Title</label>
+
+                <input type="text"
+                    id="title"
+                    name="title"
+                    maxlength="128"
+                    value="{{ form.title or '' }}"
+                    class="form-control {% if errors.title %}is-invalid{% endif %}"
+                    required>
+
+                {% if errors.title %}
+                    <div class="invalid-feedback">{{ errors.title }}</div>
+                {% else %}
+                    <div class="form-text">16–128 characters.</div>
+                {% endif %}
+            </div>
+
+            <div class="mb-3">
+                <label for="category_id" class="form-label">Category</label>
+
+                <select id="category_id"
+                        name="category_id"
+                        class="form-select {% if errors.category_id %}is-invalid{% endif %}"
+                        required>
+
+                    <option value="">Select a category</option>
+
+                    {% for category in categories %}
+                        <option value="{{ category.id }}"
+                            {% if form.category_id|string == category.id|string %}selected{% endif %}>
+                            {{ category.name }}
+                        </option>
+                    {% endfor %}
+
+                </select>
+
+                {% if errors.category_id %}
+                    <div class="invalid-feedback">{{ errors.category_id }}</div>
+                {% endif %}
+            </div>
+
+            <div class="mb-4">
+                <label for="content" class="form-label">Content</label>
+
+                <textarea id="content"
+                        name="content"
+                        rows="8"
+                        maxlength="8192"
+                        class="form-control {% if errors.content %}is-invalid{% endif %}"
+                        required>{{ form.content or '' }}</textarea>
+
+                {% if errors.content %}
+                    <div class="invalid-feedback">{{ errors.content }}</div>
+                {% else %}
+                    <div class="form-text">32–8192 characters.</div>
+                {% endif %}
+            </div>
+
+            <button type="submit" class="btn btn-hot">Post a take</button>
+            <a href="/topics" class="btn btn-outline-secondary">Cancel</a>
+
+        </form>
+
+        </div>
+    </div>
+</div>
+{% endblock %}

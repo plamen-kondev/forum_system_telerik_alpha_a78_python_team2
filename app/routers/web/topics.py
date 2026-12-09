@@ -1,7 +1,9 @@
-from fastapi import APIRouter, Depends, Path, Request
-from fastapi.responses import HTMLResponse
+from fastapi import APIRouter, Depends, Path, Request, Form
+from fastapi.responses import HTMLResponse, RedirectResponse
 from typing import Literal
-from app.common.auth import get_optional_user
+from pydantic import ValidationError
+from app.models.topic import TopicCreate
+from app.common.auth import get_optional_user, require_not_blocked
 from app.common.templates import templates
 from app.models.user import User
 from app.services import topic_service, stats_service, reply_service
@@ -10,7 +12,71 @@ from app.common.exceptions import BadRequestError
 router = APIRouter(prefix='/topics', include_in_schema=False)
 
 
-@router.get("", response_class=HTMLResponse)
+@router.get(
+        '/new',
+        response_class=HTMLResponse
+)
+def create_topic_page(
+    request: Request,
+    user: User = Depends(require_not_blocked)
+):
+    return templates.TemplateResponse(
+        request,
+        'topics/create.html',
+        {
+            'user': user,
+            'categories': stats_service.get_categories(),
+            'errors': {},
+            'form': {}
+            
+        }
+    )
+
+@router.post(
+        '/new',
+        response_class=HTMLResponse
+)
+def create_topic_submit(
+    request: Request,
+    title: str = Form(''),
+    content: str = Form(''),
+    category_id: str = Form(''),
+    user: User = Depends(require_not_blocked)
+):
+    form = {
+        'title': title,
+        'content': content,
+        'category_id': category_id
+    }
+
+    try:
+        data = TopicCreate.model_validate(form)
+
+    except ValidationError as exc:
+        errors = {
+            error['loc'][0]: error['msg']
+            for error in exc.errors()
+        }
+        return templates.TemplateResponse(
+            request,
+            'topics/create.html',
+            {
+                'user': user,
+                'categories': stats_service.get_categories(),
+                'errors': errors,
+                'form': form
+            },
+            status_code=422
+        )
+
+    topic = topic_service.create_topic(data, user.id)
+
+    return RedirectResponse(
+        url=f'/topics/{topic.id}',
+        status_code=303
+    )
+
+@router.get('', response_class=HTMLResponse)
 def list_topics(
     request: Request,
     search: str | None = None,
@@ -35,20 +101,20 @@ def list_topics(
             )
     return templates.TemplateResponse(
         request,
-        "topics/list.html",
+        'topics/list.html',
         {
-            "user": user,
-            "topics": topic_service.get_public_topic_previews(
+            'user': user,
+            'topics': topic_service.get_public_topic_previews(
                 search=search,
                 category_id=category_id,
                 sort_order=sort_order,
                 sort_by=sort_by
             ),
-            "categories": stats_service.get_categories(),
-            "search": search,
-            "selected_category": category_id,
-            "sort_by": sort_by,
-            "sort_order": sort_order
+            'categories': stats_service.get_categories(),
+            'search': search,
+            'selected_category': category_id,
+            'sort_by': sort_by,
+            'sort_order': sort_order
         },
     )
 
