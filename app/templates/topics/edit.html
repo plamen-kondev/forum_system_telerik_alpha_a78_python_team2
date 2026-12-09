@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}Edit your take{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+
+            <a href="/topics/{{ topic.id }}" class="link-quiet">Back to opinions</a>
+
+            <h1 class="home-title mt-4">Edit your take</h1>
+            <p class="lede">
+                Refine your opinion or clarify your argument.
+            </p>
+
+            <form method="post" action="/topics/{{ topic.id }}/edit" novalidate>
+
+            <div class="mb-3">
+                <label for="title" class="form-label">Title</label>
+
+                <input type="text"
+                    id="title"
+                    name="title"
+                    maxlength="128"
+                    value="{{ form.title or '' }}"
+                    class="form-control {% if errors.title %}is-invalid{% endif %}"
+                    required>
+
+                {% if errors.title %}
+                    <div class="invalid-feedback">{{ errors.title }}</div>
+                {% else %}
+                    <div class="form-text">16–128 characters.</div>
+                {% endif %}
+            </div>
+            <div class="mb-4">
+                <label for="content" class="form-label">Content</label>
+
+                <textarea id="content"
+                        name="content"
+                        rows="8"
+                        maxlength="8192"
+                        class="form-control {% if errors.content %}is-invalid{% endif %}"
+                        required>{{ form.content or '' }}</textarea>
+
+                {% if errors.content %}
+                    <div class="invalid-feedback">{{ errors.content }}</div>
+                {% else %}
+                    <div class="form-text">32–8192 characters.</div>
+                {% endif %}
+            </div>
+
+            <button type="submit" class="btn btn-hot">Save changes</button>
+            <a href="/topics/{{ topic.id }}" class="btn btn-outline-secondary">Cancel</a>
+
+        </form>
+
+        </div>
+    </div>
+</div>
+{% endblock %}

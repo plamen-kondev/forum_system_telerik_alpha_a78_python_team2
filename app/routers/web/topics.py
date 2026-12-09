@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, Path, Request, Form
 from fastapi.responses import HTMLResponse, RedirectResponse
 from typing import Literal
 from pydantic import ValidationError
-from app.models.topic import TopicCreate
+from app.models.topic import TopicCreate, TopicUpdate
 from app.common.auth import get_optional_user, require_not_blocked
 from app.common.templates import templates
 from app.models.user import User
@@ -31,6 +31,66 @@ def create_topic_page(
             
         }
     )
+
+@router.post(
+        '/{topic_id}/edit',
+        response_class=HTMLResponse
+)
+def edit_topic_submit(
+    request: Request,
+    topic_id: int = Path(gt=0),
+    title: str = Form(''),
+    content: str = Form(''),
+    user: User = Depends(require_not_blocked)
+):
+    topic = topic_service.get_editable_topic(topic_id, user)
+
+    form = {
+        'title': title,
+        'content': content
+    }
+
+    try:
+        data = TopicUpdate.model_validate(form)
+
+    except ValidationError as exc:
+        errors = {
+            error['loc'][0]: error['msg']
+            for error in exc.errors()
+        }        
+        return templates.TemplateResponse(
+            request,
+            'topics/edit.html',
+            {
+                'user': user,
+                'topic': topic,
+                'errors': errors,
+                'form': form
+            },
+            status_code=422
+        )
+    topic_service.update_topic(topic_id, data, user)
+
+    return RedirectResponse(
+        url=f'/topics/{topic.id}',
+        status_code=303
+    )
+
+@router.post(
+        '/{topic_id}/delete'
+)
+def delete_topic_submit(
+    topic_id: int = Path(gt=0),
+    user: User = Depends(require_not_blocked)
+):
+    topic_service.delete_topic(topic_id, user)
+
+    return RedirectResponse(
+        url='/topics',
+        status_code=303
+    )
+
+
 
 @router.post(
         '/new',
@@ -118,7 +178,6 @@ def list_topics(
         },
     )
 
-
 @router.get('/{topic_id}', response_class=HTMLResponse)
 def topic_detail(request: Request, topic_id: int = Path(gt=0), user: User | None = Depends(get_optional_user)):
     topic = topic_service.get_topic_detail(topic_id, user)
@@ -131,5 +190,31 @@ def topic_detail(request: Request, topic_id: int = Path(gt=0), user: User | None
             'user': user,
             'topic': topic,
             'replies': replies
+        }
+    )
+
+@router.get(
+    '/{topic_id}/edit',
+    response_class=HTMLResponse
+)
+def edit_topic_page(
+    request: Request,
+    topic_id: int = Path(gt=0),
+    user: User = Depends(require_not_blocked)
+):
+    topic = topic_service.get_editable_topic(topic_id, user)
+
+    return templates.TemplateResponse(
+        request,
+        'topics/edit.html',
+        {
+            'user': user,
+            'topic': topic,
+            'errors': {},
+            'form': 
+            {
+                'title': topic.title,
+                'content': topic.content
+            }
         }
     )
