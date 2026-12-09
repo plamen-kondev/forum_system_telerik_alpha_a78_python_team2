@@ -29,8 +29,8 @@ def get_settings(user_id: int) -> NotificationSettings | None:
     return NotificationSettings(notify_own_topics=bool(own), notify_joined_topics=bool(joined))
 
 
-_COLUMNS = "id, user_id, type, message, link, is_read, created_at"
-
+# The last column is computed: seconds between created_at and the database's NOW()
+_COLUMNS = "id, user_id, type, message, link, is_read, created_at, TIMESTAMPDIFF(SECOND, created_at, NOW())"
 
 def count_unread(user_id: int) -> int:
     rows = read_query(
