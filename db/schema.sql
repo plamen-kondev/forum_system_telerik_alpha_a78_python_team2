@@ -4,6 +4,8 @@ CREATE DATABASE IF NOT EXISTS hot_takes
 USE hot_takes;
 
 SET FOREIGN_KEY_CHECKS = 0;
+DROP TABLE IF EXISTS notification_settings;
+DROP TABLE IF EXISTS notifications;
 DROP TABLE IF EXISTS topic_members;
 DROP TABLE IF EXISTS reply_votes;
 DROP TABLE IF EXISTS replies;
@@ -95,4 +97,25 @@ CREATE TABLE topic_members (
     PRIMARY KEY (topic_id, user_id),
     CONSTRAINT fk_members_topic FOREIGN KEY (topic_id) REFERENCES topics(id) ON DELETE CASCADE,
     CONSTRAINT fk_members_user  FOREIGN KEY (user_id)  REFERENCES users(id)  ON DELETE CASCADE
+);
+
+
+
+CREATE TABLE notifications (
+    id         INT AUTO_INCREMENT PRIMARY KEY,
+    user_id    INT          NOT NULL,
+    type       ENUM('reply', 'report', 'message') NOT NULL,
+    message    VARCHAR(255) NOT NULL,
+    link       VARCHAR(255) NOT NULL,
+    is_read    BOOLEAN      NOT NULL DEFAULT FALSE,
+    created_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_notifications_user_read (user_id, is_read),
+    CONSTRAINT fk_notifications_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE notification_settings (
+    user_id              INT     PRIMARY KEY,
+    notify_own_topics    BOOLEAN NOT NULL DEFAULT TRUE,
+    notify_joined_topics BOOLEAN NOT NULL DEFAULT TRUE,
+    CONSTRAINT fk_notification_settings_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
