@@ -1,4 +1,4 @@
-
+import logging
 from app.common.exceptions import (
     ForbiddenError,
     NotFoundError,
@@ -8,7 +8,9 @@ from app.models.reply import Reply, ReplyCreate, ReplyPreview, ReplyUpdate
 from app.models.user import User
 from app.repositories import reply_repository, topic_repository
 from app.database import read_query
-from app.services import topic_service
+from app.services import notification_service, topic_service
+
+logger = logging.getLogger(__name__)
 
 
 
@@ -27,7 +29,7 @@ def get_reply(reply_id: int) -> Reply:
 
 
 def create_reply(topic_id: int, data: ReplyCreate, user: User) -> Reply:
-    _ensure_topic_exists(topic_id)
+    topic = _ensure_topic_exists(topic_id)
     _ensure_topic_not_locked(topic_id)
 
     reply_id = reply_repository.create(
@@ -36,7 +38,17 @@ def create_reply(topic_id: int, data: ReplyCreate, user: User) -> Reply:
         content=data.content,
     )
 
-    return get_reply(reply_id)
+    reply = get_reply(reply_id)
+    _notify_about_reply(topic, reply, user)
+    return reply
+
+
+def _notify_about_reply(topic, reply: Reply, user: User) -> None:
+    # The reply is already saved; a failing notification must never undo that or show an error
+    try:
+        notification_service.notify_new_reply(topic, reply, user)
+    except Exception:
+        logger.exception("Could not create notifications for reply %s", reply.id)
 
 
 def update_reply(reply_id: int, data: ReplyUpdate, user: User) -> Reply:

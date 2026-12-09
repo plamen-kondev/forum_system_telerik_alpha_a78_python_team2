@@ -53,9 +53,10 @@ def test_get_reply_success(mock_repo, reply):
     assert result == reply
 
 
+@patch("app.services.reply_service.notification_service")
 @patch("app.services.reply_service.reply_repository")
 @patch("app.services.reply_service.topic_repository")
-def test_create_reply_success(mock_topic_repo, mock_reply_repo, user):
+def test_create_reply_success(mock_topic_repo, mock_reply_repo, mock_notification_service, user):
     topic = MagicMock(is_locked=False)
     mock_topic_repo.get_topic_by_id.return_value = topic
     mock_reply_repo.create.return_value = 10
@@ -189,3 +190,34 @@ def test_get_reply_previews_access_denied(monkeypatch):
 
     with pytest.raises(ForbiddenError):
         reply_service.get_reply_previews(1, None)
+
+
+
+@patch("app.services.reply_service.notification_service")
+@patch("app.services.reply_service.reply_repository")
+@patch("app.services.reply_service.topic_repository")
+def test_create_reply_sends_notifications(mock_topic_repo, mock_reply_repo, mock_notification_service, user):
+    topic = MagicMock(id=5, is_locked=False)
+    mock_topic_repo.get_topic_by_id.return_value = topic
+    mock_reply_repo.create.return_value = 10
+    created_reply = MagicMock(id=10)
+    mock_reply_repo.get_by_id.return_value = created_reply
+
+    reply_service.create_reply(5, ReplyCreate(content="Nice take"), user)
+
+    mock_notification_service.notify_new_reply.assert_called_once_with(topic, created_reply, user)
+
+
+@patch("app.services.reply_service.notification_service")
+@patch("app.services.reply_service.reply_repository")
+@patch("app.services.reply_service.topic_repository")
+def test_create_reply_survives_notification_failure(mock_topic_repo, mock_reply_repo, mock_notification_service, user):
+    mock_topic_repo.get_topic_by_id.return_value = MagicMock(id=5, is_locked=False)
+    mock_reply_repo.create.return_value = 10
+    created_reply = MagicMock(id=10)
+    mock_reply_repo.get_by_id.return_value = created_reply
+    mock_notification_service.notify_new_reply.side_effect = Exception("database is down")
+
+    result = reply_service.create_reply(5, ReplyCreate(content="Nice take"), user)
+
+    assert result == created_reply

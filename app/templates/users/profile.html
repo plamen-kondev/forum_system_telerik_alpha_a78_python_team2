@@ -44,6 +44,11 @@
                 Participated in <span class="tab-count">{{ participated|length }}</span>
             </button>
         </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="notifications-tab" data-bs-toggle="tab" data-bs-target="#notifications"
+                    type="button" role="tab" aria-controls="notifications" aria-selected="false">Notifications
+            </button>
+        </li>
     </ul>
 
     <div class="tab-content">
@@ -114,6 +119,41 @@
                 </div>
             {% endif %}
         </div>
+
+        <div class="tab-pane fade" id="notifications" role="tabpanel" aria-labelledby="notifications-tab">
+            {% if notifications_saved %}<div class="form-success" role="status">Settings saved.</div>{% endif %}
+
+            <form method="post" action="/profile/notifications" class="auth-form">
+                <p class="text-body-secondary mb-3">Choose when we notify you about new replies.</p>
+
+                <div class="form-check form-switch mb-3">
+                    <!-- value="true": when ticked the browser sends notify_own_topics=true -->
+                    <input class="form-check-input" type="checkbox" role="switch" id="notify_own_topics"
+                           name="notify_own_topics" value="true"
+                           {% if notification_settings.notify_own_topics %}checked{% endif %}>
+                    <label class="form-check-label" for="notify_own_topics">Replies to my topics</label>
+                </div>
+                <div class="form-check form-switch mb-4">
+                    <input class="form-check-input" type="checkbox" role="switch" id="notify_joined_topics"
+                           name="notify_joined_topics" value="true"
+                           {% if notification_settings.notify_joined_topics %}checked{% endif %}>
+                    <label class="form-check-label" for="notify_joined_topics">Replies in topics I joined</label>
+                </div>
+
+                <button type="submit" class="btn btn-hot w-100">Save</button>
+            </form>
+        </div>
     </div>
 </div>
+
+<script>
+    // Open the tab named in the address (e.g. /profile#notifications) instead of Account.
+    // Runs after the page loads, when Bootstrap's script is ready.
+    document.addEventListener("DOMContentLoaded", function () {
+        const button = document.querySelector('[data-bs-target="' + window.location.hash + '"]');
+        if (window.location.hash && button) {
+            bootstrap.Tab.getOrCreateInstance(button).show();
+        }
+    });
+</script>
 {% endblock %}

@@ -14,6 +14,8 @@ from app.routers.web import admin as admin_web
 from app.routers.web import profile as profile_web
 from app.routers.web import topics as topics_web
 from app.routers.api import tags as tags_api
+from app.routers.api import notifications as notifications_api
+from app.routers.web import notifications as notifications_web
 
 
 
@@ -50,3 +52,5 @@ app.include_router(admin_web.router)
 app.include_router(profile_web.router)
 app.include_router(topics_web.router)
 app.include_router(tags_api.router)
+app.include_router(notifications_api.router)
+app.include_router(notifications_web.router)

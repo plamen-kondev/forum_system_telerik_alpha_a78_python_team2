@@ -192,3 +192,15 @@ INSERT INTO reply_votes (user_id, reply_id, is_like) VALUES
     (5, 34, TRUE), (7, 34, TRUE),
     (4, 35, FALSE), (6, 35, TRUE), (8, 35, TRUE),
     (2, 36, FALSE), (3, 36, TRUE);
+
+
+
+-- ===== Notifications =====
+-- Demo notifications for nikol_d about real replies in her topics 1 and 9,
+-- so the bell has something to show right after setup (the two newest are unread).
+-- No rows in notification_settings: every user has the defaults (both on).
+INSERT INTO notifications (user_id, type, message, link, is_read, created_at) VALUES
+    (2, 'reply', 'georgi.p replied to your take "Pineapple on pizza is the best topping ever made"', '/topics/1', TRUE,  NOW() - INTERVAL 18 DAY + INTERVAL 2 HOUR),
+    (2, 'reply', 'desi.t replied to your take "Pineapple on pizza is the best topping ever made"',   '/topics/1', TRUE,  NOW() - INTERVAL 18 DAY + INTERVAL 5 HOUR),
+    (2, 'reply', 'elena_v replied to your take "All-inclusive holidays are the best kind of holiday"', '/topics/9', FALSE, NOW() - INTERVAL 7 DAY + INTERVAL 2 HOUR),
+    (2, 'reply', 'viktoria replied to your take "All-inclusive holidays are the best kind of holiday"', '/topics/9', FALSE, NOW() - INTERVAL 6 DAY);
