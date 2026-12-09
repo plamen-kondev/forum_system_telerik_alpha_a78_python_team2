@@ -1,24 +1,54 @@
 from fastapi import APIRouter, Depends, Path, Request
 from fastapi.responses import HTMLResponse
-
+from typing import Literal
 from app.common.auth import get_optional_user
 from app.common.templates import templates
 from app.models.user import User
 from app.services import topic_service, stats_service, reply_service
-
+from app.common.exceptions import BadRequestError
 # include_in_schema=False -> HTML pages don't show up in the Swagger API docs
 router = APIRouter(prefix='/topics', include_in_schema=False)
 
 
 @router.get("", response_class=HTMLResponse)
-def list_topics(request: Request, user: User | None = Depends(get_optional_user)):
+def list_topics(
+    request: Request,
+    search: str | None = None,
+    category: str | None = None,
+    sort_by: Literal['created_at', 'reply_count'] = 'created_at',
+    sort_order: Literal['asc', 'desc'] = 'desc',
+    user: User | None = Depends(get_optional_user)
+):
+    category_id = None
+
+    if category:
+        try:
+            category_id = int(category)
+        except ValueError:
+            raise BadRequestError(
+                'Category must be an integer'
+            )
+
+        if category_id <=0:
+            raise BadRequestError(
+                'Category must be a positive integer'
+            )
     return templates.TemplateResponse(
         request,
         "topics/list.html",
         {
             "user": user,
-            "topics": topic_service.get_public_topic_previews(),
+            "topics": topic_service.get_public_topic_previews(
+                search=search,
+                category_id=category_id,
+                sort_order=sort_order,
+                sort_by=sort_by
+            ),
             "categories": stats_service.get_categories(),
+            "search": search,
+            "selected_category": category_id,
+            "sort_by": sort_by,
+            "sort_order": sort_order
         },
     )
 
