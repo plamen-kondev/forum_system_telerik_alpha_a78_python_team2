@@ -16,69 +16,59 @@
 
             <form method="post" action="/topics/new" novalidate>
 
-            <div class="mb-3">
-                <label for="title" class="form-label">Title</label>
+                <div class="mb-3">
+                    <label for="title" class="form-label">Title</label>
 
-                <input type="text"
-                    id="title"
-                    name="title"
-                    maxlength="128"
-                    value="{{ form.title or '' }}"
-                    class="form-control {% if errors.title %}is-invalid{% endif %}"
-                    required>
+                    <input type="text" id="title" name="title" maxlength="128" value="{{ form.title or '' }}"
+                        class="form-control {% if errors.title %}is-invalid{% endif %}" required>
 
-                {% if errors.title %}
+                    {% if errors.title %}
                     <div class="invalid-feedback">{{ errors.title }}</div>
-                {% else %}
+                    {% else %}
                     <div class="form-text">16–128 characters.</div>
-                {% endif %}
-            </div>
+                    {% endif %}
+                </div>
 
-            <div class="mb-3">
-                <label for="category_id" class="form-label">Category</label>
+                <div class="mb-3">
+                    <label for="category_id" class="form-label">Category</label>
 
-                <select id="category_id"
-                        name="category_id"
-                        class="form-select {% if errors.category_id %}is-invalid{% endif %}"
-                        required>
+                    <select id="category_id" name="category_id"
+                        class="form-select {% if errors.category_id %}is-invalid{% endif %}" required>
 
-                    <option value="">Select a category</option>
+                        <option value="">Select a category</option>
 
-                    {% for category in categories %}
-                        <option value="{{ category.id }}"
-                            {% if form.category_id|string == category.id|string %}selected{% endif %}>
+                        {% for category in categories %}
+                        <option value="{{ category.id }}" {% if form.category_id|string==category.id|string %}selected{%
+                            endif %}>
                             {{ category.name }}
                         </option>
-                    {% endfor %}
+                        {% endfor %}
 
-                </select>
+                    </select>
 
-                {% if errors.category_id %}
+                    {% if errors.category_id %}
                     <div class="invalid-feedback">{{ errors.category_id }}</div>
-                {% endif %}
-            </div>
+                    {% endif %}
+                </div>
 
-            <div class="mb-4">
-                <label for="content" class="form-label">Content</label>
+                <div class="mb-4">
+                    <label for="content" class="form-label">Content</label>
 
-                <textarea id="content"
-                        name="content"
-                        rows="8"
-                        maxlength="8192"
+                    <textarea id="content" name="content" rows="8" maxlength="8192"
                         class="form-control {% if errors.content %}is-invalid{% endif %}"
                         required>{{ form.content or '' }}</textarea>
 
-                {% if errors.content %}
+                    {% if errors.content %}
                     <div class="invalid-feedback">{{ errors.content }}</div>
-                {% else %}
+                    {% else %}
                     <div class="form-text">32–8192 characters.</div>
-                {% endif %}
-            </div>
+                    {% endif %}
+                </div>
 
-            <button type="submit" class="btn btn-hot">Post a take</button>
-            <a href="/topics" class="btn btn-outline-secondary">Cancel</a>
+                <button type="submit" class="btn btn-hot">Post a take</button>
+                <a href="/topics" class="btn btn-outline-secondary">Cancel</a>
 
-        </form>
+            </form>
 
         </div>
     </div>
