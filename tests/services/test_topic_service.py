@@ -540,3 +540,115 @@ def test_get_topic_detail_access_denied(monkeypatch, private_topic):
 
     with pytest.raises(ForbiddenError):
         topic_service.get_topic_detail(private_topic.id, None)
+
+
+def test_lock_topic_as_admin(monkeypatch, public_topic, admin_user):
+
+    calls = []
+
+    def fake_set_topic_locked(topic_id, is_locked):
+        calls.append((topic_id, is_locked))
+        return 1
+
+
+    locked_topic = public_topic.model_copy(
+        update={'is_locked': True}
+    )
+
+    topics = iter([public_topic, locked_topic])
+
+    monkeypatch.setattr(
+        topic_repository,
+        'get_topic_by_id',
+        lambda topic_id: next(topics)
+    )
+
+    monkeypatch.setattr(
+        topic_repository,
+        'set_topic_locked',
+        fake_set_topic_locked
+    )
+
+    result = topic_service.set_topic_locked(
+        public_topic.id, True, admin_user
+    )
+    assert result.is_locked is True
+    assert calls == [(public_topic.id, True)]
+
+def test_unlock_topic_as_admin(monkeypatch, public_topic, admin_user):
+
+    calls = []
+    
+    def fake_set_topic_locked(topic_id, is_locked):
+        calls.append((topic_id, is_locked))
+        return 1
+    
+
+    locked_topic = public_topic.model_copy(
+        update={'is_locked': True}
+    )
+
+    topics = iter([locked_topic, public_topic])
+
+    monkeypatch.setattr(
+        topic_repository,
+        'get_topic_by_id',
+        lambda topic_id: next(topics)
+    )
+
+    monkeypatch.setattr(
+        topic_repository,
+        'set_topic_locked',
+        fake_set_topic_locked
+    )
+
+    result = topic_service.set_topic_locked(
+        public_topic.id, False, admin_user
+    )
+    assert result.is_locked is False
+    assert calls == [(public_topic.id, False)]
+
+@pytest.mark.parametrize('is_locked', [True, False], ids=['lock', 'unlock'])
+def test_set_topic_locked_as_regular_user(monkeypatch, public_topic, regular_user, is_locked):
+
+    calls = []
+    
+    def fake_set_topic_locked(topic_id, is_locked):
+        calls.append((topic_id, is_locked))
+        return 1
+
+    monkeypatch.setattr(
+        topic_repository,
+        'set_topic_locked',
+        fake_set_topic_locked
+    )
+
+    with pytest.raises(ForbiddenError):
+        topic_service.set_topic_locked(public_topic.id, is_locked, regular_user)
+
+    assert calls == []
+
+def test_lock_topic_not_found(monkeypatch, admin_user):
+
+    monkeypatch.setattr(
+        topic_repository,
+        'get_topic_by_id',
+        lambda topic_id: None
+    )
+
+    calls = []
+    
+    def fake_set_topic_locked(topic_id, is_locked):
+        calls.append((topic_id, is_locked))
+        return 1
+
+    monkeypatch.setattr(
+        topic_repository,
+        'set_topic_locked',
+        fake_set_topic_locked
+    )
+
+    with pytest.raises(NotFoundError):
+        topic_service.set_topic_locked(999, True, admin_user)
+
+    assert calls == []

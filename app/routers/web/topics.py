@@ -3,7 +3,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from typing import Literal
 from pydantic import ValidationError
 from app.models.topic import TopicCreate, TopicUpdate
-from app.common.auth import get_optional_user, require_not_blocked
+from app.common.auth import get_optional_user, require_admin, require_not_blocked
 from app.common.templates import templates
 from app.models.user import User
 from app.services import topic_service, stats_service, reply_service
@@ -217,4 +217,17 @@ def edit_topic_page(
                 'content': topic.content
             }
         }
+    )
+
+@router.post('/{topic_id}/lock')
+def set_topic_locked_submit(
+    topic_id: int = Path(gt=0),
+    is_locked: bool = Form(...),
+    user: User = Depends(require_admin)
+):
+    topic_service.set_topic_locked(topic_id, is_locked, user)
+
+    return RedirectResponse(
+        url=f'/topics/{topic_id}',
+        status_code=303
     )

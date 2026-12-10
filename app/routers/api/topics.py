@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, Path, Query
-from app.models.topic import Topic, TopicCreate, TopicUpdate
+from app.models.topic import Topic, TopicCreate, TopicLockUpdate, TopicUpdate
 from app.services import topic_service
-from app.common.auth import require_not_blocked, get_optional_user
+from app.common.auth import require_admin, require_not_blocked, get_optional_user
 from app.models.user import User
 from typing import Literal
 
@@ -72,3 +72,16 @@ def delete_topic(
     user: User = Depends(require_not_blocked)
 ) -> None:
     topic_service.delete_topic(topic_id, user)
+
+@router.patch(
+    '/{topic_id}/lock',
+    response_model=Topic,
+    summary='Lock or unlock a topic',
+    description='Allows administrators to lock or unlock a topic. Users cannot reply to locked topics.'
+)
+def is_locked_topic(
+    data: TopicLockUpdate,
+    topic_id: int = Path(gt=0),
+    user: User = Depends(require_admin)
+):
+    return topic_service.set_topic_locked(topic_id, data.is_locked, user)

@@ -14,23 +14,17 @@
 
             <div class="d-flex flex-wrap gap-3 align-items-center mb-5">
                 {% if user %}
-                    <a href="/topics/new" class="btn btn-hot">Post a take</a>
+                <a href="/topics/new" class="btn btn-hot">Post a take</a>
                 {% else %}
-                    <a href="/register" class="btn btn-hot">Create an account</a>
+                <a href="/register" class="btn btn-hot">Create an account</a>
                 {% endif %}
             </div>
             <form method="get" action="/topics" class="mb-4">
 
                 <div class="mb-3">
                     <label for="search" class="form-label">Search opinions</label>
-                    <input
-                        type="text"
-                        id="search"
-                        name="search"
-                        class="form-control"
-                        placeholder="Search by title or content..."
-                        value="{{ search or '' }}"
-                    >
+                    <input type="text" id="search" name="search" class="form-control"
+                        placeholder="Search by title or content..." value="{{ search or '' }}">
                 </div>
 
                 <div class="row g-3 mb-3">
@@ -41,10 +35,10 @@
                             <option value="">All categories</option>
 
                             {% for category in categories %}
-                                <option value="{{ category.id }}"
-                                    {% if selected_category == category.id %}selected{% endif %}>
-                                    {{ category.name }}
-                                </option>
+                            <option value="{{ category.id }}" {% if selected_category==category.id %}selected{% endif
+                                %}>
+                                {{ category.name }}
+                            </option>
                             {% endfor %}
 
                         </select>
@@ -53,13 +47,11 @@
                     <div class="col-md-4">
                         <label for="sort_by" class="form-label">Sort by</label>
                         <select id="sort_by" name="sort_by" class="form-select">
-                            <option value="created_at"
-                                {% if sort_by == 'created_at' %}selected{% endif %}>
+                            <option value="created_at" {% if sort_by=='created_at' %}selected{% endif %}>
                                 Date created
                             </option>
 
-                            <option value="reply_count"
-                                {% if sort_by == 'reply_count' %}selected{% endif %}>
+                            <option value="reply_count" {% if sort_by=='reply_count' %}selected{% endif %}>
                                 Reply count
                             </option>
                         </select>
@@ -68,13 +60,11 @@
                     <div class="col-md-4">
                         <label for="sort_order" class="form-label">Order</label>
                         <select id="sort_order" name="sort_order" class="form-select">
-                            <option value="desc"
-                                {% if sort_order == 'desc' %}selected{% endif %}>
+                            <option value="desc" {% if sort_order=='desc' %}selected{% endif %}>
                                 Descending
                             </option>
 
-                            <option value="asc"
-                                {% if sort_order == 'asc' %}selected{% endif %}>
+                            <option value="asc" {% if sort_order=='asc' %}selected{% endif %}>
                                 Ascending
                             </option>
                         </select>
@@ -89,38 +79,38 @@
             <h2 class="section-title">All takes</h2>
 
             {% if topics %}
-                <ul class="take-list">
-                    {% for topic in topics %}
-                        <li class="take">
-                            <a href="/topics/{{ topic.id }}" class="take-title">
-                                {{ topic.title }}
-                            </a>
-                                <div class="take-meta">
-                                    <span>
-                                        Posted by <strong>{{ topic.author_username }}</strong>
-                                        in {{ topic.category_name }}
-                                    </span>
+            <ul class="take-list">
+                {% for topic in topics %}
+                <li class="take">
+                    <a href="/topics/{{ topic.id }}" class="take-title">
+                        {{ topic.title }}
+                    </a>
+                    <div class="take-meta">
+                        <span>
+                            Posted by <strong>{{ topic.author_username }}</strong>
+                            in {{ topic.category_name }}
+                        </span>
 
-                                    <span>{{ topic.created_at.strftime('%d %b %Y') }}</span>
+                        <span>{{ topic.created_at.strftime('%d %b %Y') }}</span>
 
-                                    <span class="take-replies">
-                                        {{ topic.reply_count }}
-                                        {{ "reply" if topic.reply_count == 1 else "replies" }}
-                                    </span>
+                        <span class="take-replies">
+                            {{ topic.reply_count }}
+                            {{ "reply" if topic.reply_count == 1 else "replies" }}
+                        </span>
 
-                                    {% if topic.is_locked %}
-                                        <span>
-                                            <i class="bi bi-lock-fill"></i> Locked
-                                        </span>
-                                    {% endif %}
-                                </div>
-                        </li>
-                    {% endfor %}
-                </ul>
+                        {% if topic.is_locked %}
+                        <span>
+                            <i class="bi bi-lock-fill"></i> Locked
+                        </span>
+                        {% endif %}
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
             {% else %}
-                <div class="empty-state">
-                    <p class="mb-0">No takes found.</p>
-                </div>
+            <div class="empty-state">
+                <p class="mb-0">No takes found.</p>
+            </div>
             {% endif %}
         </div>
 
@@ -129,12 +119,12 @@
                 <h2>Categories</h2>
                 <ul class="category-list">
                     {% for category in categories %}
-                        <li>
-                            <a href="/topics?category={{ category.id }}">
-                                {{ category.name }}
-                            </a>
-                            <span>{{ category.topic_count }}</span>
-                        </li>
+                    <li>
+                        <a href="/topics?category={{ category.id }}">
+                            {{ category.name }}
+                        </a>
+                        <span>{{ category.topic_count }}</span>
+                    </li>
                     {% endfor %}
                 </ul>
             </section>
