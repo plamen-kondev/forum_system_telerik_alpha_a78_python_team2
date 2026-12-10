@@ -6,7 +6,7 @@ from app.models.topic import TopicCreate, TopicUpdate
 from app.common.auth import get_optional_user, require_admin, require_not_blocked
 from app.common.templates import templates
 from app.models.user import User
-from app.services import topic_service, stats_service, reply_service
+from app.services import topic_service, stats_service, reply_service, tag_service
 from app.common.exceptions import BadRequestError
 # include_in_schema=False -> HTML pages don't show up in the Swagger API docs
 router = APIRouter(prefix='/topics', include_in_schema=False)
@@ -26,9 +26,9 @@ def create_topic_page(
         {
             'user': user,
             'categories': stats_service.get_categories(),
+            'tags': tag_service.get_all_tags(),
             'errors': {},
             'form': {}
-            
         }
     )
 
@@ -41,17 +41,23 @@ def edit_topic_submit(
     topic_id: int = Path(gt=0),
     title: str = Form(''),
     content: str = Form(''),
+    tag_ids: list[int] = Form([]),
     user: User = Depends(require_not_blocked)
 ):
     topic = topic_service.get_editable_topic(topic_id, user)
 
     form = {
-        'title': title,
-        'content': content
-    }
+    'title': title,
+    'content': content,
+    'tag_ids': [str(tag_id) for tag_id in tag_ids]
+}
 
     try:
-        data = TopicUpdate.model_validate(form)
+        data = TopicUpdate.model_validate({
+            'title': title,
+            'content': content,
+            'tag_ids': tag_ids
+        })
 
     except ValidationError as exc:
         errors = {
@@ -65,6 +71,7 @@ def edit_topic_submit(
                 'user': user,
                 'topic': topic,
                 'errors': errors,
+                'tags': tag_service.get_all_tags(),
                 'form': form
             },
             status_code=422
@@ -101,16 +108,23 @@ def create_topic_submit(
     title: str = Form(''),
     content: str = Form(''),
     category_id: str = Form(''),
+    tag_ids: list[int] = Form([]),
     user: User = Depends(require_not_blocked)
 ):
     form = {
         'title': title,
         'content': content,
-        'category_id': category_id
+        'category_id': category_id,
+        'tag_ids': [str(tag_id) for tag_id in tag_ids]
     }
 
     try:
-        data = TopicCreate.model_validate(form)
+        data = TopicCreate(
+            title=title,
+            content=content,
+            category_id=category_id,
+            tag_ids=tag_ids
+        )
 
     except ValidationError as exc:
         errors = {
@@ -124,6 +138,7 @@ def create_topic_submit(
                 'user': user,
                 'categories': stats_service.get_categories(),
                 'errors': errors,
+                'tags': tag_service.get_all_tags(),
                 'form': form
             },
             status_code=422
@@ -143,22 +158,30 @@ def list_topics(
     category: str | None = None,
     sort_by: Literal['created_at', 'reply_count'] = 'created_at',
     sort_order: Literal['asc', 'desc'] = 'desc',
+    tag: str | None = None,
     user: User | None = Depends(get_optional_user)
 ):
     category_id = None
+    tag_id = None
 
     if category:
         try:
             category_id = int(category)
         except ValueError:
-            raise BadRequestError(
-                'Category must be an integer'
-            )
+            raise BadRequestError('Category must be an integer')
 
-        if category_id <=0:
-            raise BadRequestError(
-                'Category must be a positive integer'
-            )
+        if category_id <= 0:
+            raise BadRequestError('Category must be a positive integer')
+
+    if tag:
+        try:
+            tag_id = int(tag)
+        except ValueError:
+            raise BadRequestError('Tag must be an integer')
+
+        if tag_id <= 0:
+            raise BadRequestError('Tag must be a positive integer')
+
     return templates.TemplateResponse(
         request,
         'topics/list.html',
@@ -168,11 +191,14 @@ def list_topics(
                 search=search,
                 category_id=category_id,
                 sort_order=sort_order,
-                sort_by=sort_by
+                sort_by=sort_by,
+                tag_id=tag_id
             ),
             'categories': stats_service.get_categories(),
+            'tags': tag_service.get_all_tags(),
             'search': search,
             'selected_category': category_id,
+            'selected_tag': tag_id,
             'sort_by': sort_by,
             'sort_order': sort_order
         },
@@ -211,9 +237,11 @@ def edit_topic_page(
             'user': user,
             'topic': topic,
             'errors': {},
+            'tags': tag_service.get_all_tags(),
             'form': 
             {
                 'title': topic.title,
+                'tag_ids': [str(tag.id) for tag in topic.tags],
                 'content': topic.content
             }
         }
