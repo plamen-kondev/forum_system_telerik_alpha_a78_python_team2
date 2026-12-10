@@ -1,7 +1,7 @@
 import logging
-from app.common.exceptions import BadRequestError, ConflictError, ForbiddenError
+from app.common.exceptions import BadRequestError, ConflictError, ForbiddenError, NotFoundError
 from app.models.notification import NotificationType
-from app.models.report import Report, ReportCreate, ReportTarget
+from app.models.report import Report, ReportAction, ReportCreate, ReportStatus, ReportTarget
 from app.models.user import User
 from app.repositories import notification_repository, report_repository
 from app.services import reply_service, topic_service, user_service
@@ -73,3 +73,80 @@ def _notify_admins(report: Report) -> None:
 def _preview(text: str) -> str:
     # Shorten long text for notifications: "first 60 characters..."
     return text if len(text) <= PREVIEW_LIMIT else text[:PREVIEW_LIMIT].rstrip() + "..."
+
+
+
+# Which buttons make sense for each kind of report.
+# A reply or a user can't be "locked", and a user can't be "deleted" from here.
+_ALLOWED_ACTIONS = {
+    ReportTarget.TOPIC: [ReportAction.DISMISSED, ReportAction.DELETED, ReportAction.LOCKED, ReportAction.BLOCKED],
+    ReportTarget.REPLY: [ReportAction.DISMISSED, ReportAction.DELETED, ReportAction.BLOCKED],
+    ReportTarget.USER: [ReportAction.DISMISSED, ReportAction.BLOCKED],
+}
+
+
+def allowed_actions(target_type: ReportTarget) -> list[ReportAction]:
+    return _ALLOWED_ACTIONS[target_type]
+
+
+def list_reports(admin: User, status: ReportStatus) -> list[Report]:
+    _ensure_admin(admin)
+    return report_repository.list_by_status(status)
+
+
+def count_open(admin: User) -> int:
+    _ensure_admin(admin)
+    return report_repository.count_open()
+
+
+def resolve_report(admin: User, report_id: int, action: ReportAction) -> Report:
+    _ensure_admin(admin)
+
+    report = report_repository.get_by_id(report_id)
+    if report is None:
+        raise NotFoundError("Report not found")
+    if report.status == ReportStatus.RESOLVED:
+        raise ConflictError("This report is already resolved")
+    if action not in allowed_actions(report.target_type):
+        raise BadRequestError(f"You can't use '{action.value}' on a {report.target_type.value} report")
+
+    _apply_action(admin, report, action)
+
+    # One decision closes every open report about the same thing,
+    # so the admin doesn't have to click three times when three people reported it
+    for open_report in report_repository.get_open_for_target(report.target_type, report.target_id):
+        report_repository.resolve(open_report.id, admin.id, action)
+        _notify_reporter(open_report)
+
+    return report_repository.get_by_id(report_id)
+
+
+def _apply_action(admin: User, report: Report, action: ReportAction) -> None:
+    # Reuses the existing services, so all their rules still apply
+    if action == ReportAction.DELETED:
+        try:
+            if report.target_type == ReportTarget.TOPIC:
+                topic_service.delete_topic(report.target_id, admin)
+            else:
+                reply_service.delete_reply(report.target_id, admin)
+        except NotFoundError:
+            pass  # already deleted by the author or another admin: nothing left to delete
+    elif action == ReportAction.LOCKED:
+        topic_service.set_topic_locked(report.target_id, True, admin)
+    elif action == ReportAction.BLOCKED:
+        user_service.set_blocked(admin, report.reported_user_id, True)
+    # DISMISSED: nothing to do, the report is just closed
+
+
+def _notify_reporter(report: Report) -> None:
+    try:
+        message = f'Your report about "{_preview(report.snapshot)}" was reviewed'
+        notification_repository.create(report.reporter_id, NotificationType.REPORT, message, "/")
+    except Exception:
+        logger.exception("Could not notify reporter of report %s", report.id)
+
+
+def _ensure_admin(user: User) -> None:
+    # The routers also check this; this is the second check in the business layer
+    if not user.is_admin:
+        raise ForbiddenError("Admin access required")
