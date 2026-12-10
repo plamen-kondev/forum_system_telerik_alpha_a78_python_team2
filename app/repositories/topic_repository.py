@@ -185,3 +185,9 @@ def get_topic_detail(topic_id: int) -> TopicDetail | None:
         author_username=row[10],
         category_name=row[11]
     )
+
+
+def set_topic_locked(topic_id: int, is_locked: bool) -> int:
+    sql = 'UPDATE topics SET is_locked = ? WHERE id = ?'
+
+    return update_query(sql, (is_locked, topic_id))

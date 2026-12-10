@@ -100,3 +100,17 @@ def get_topic_detail(topic_id: int, user: User | None ) -> TopicDetail:
         raise NotFoundError('Topic is not found')
 
     return topic
+
+def set_topic_locked(
+        topic_id: int,
+        is_locked: bool,
+        user: User
+):
+    if not user.is_admin:
+        raise ForbiddenError(
+            'Only an administrator can lock topics.'
+        )
+    get_topic_by_id(topic_id, user) # We use this to verify that the topic exists before attempting to update it
+    topic_repository.set_topic_locked(topic_id, is_locked)
+    
+    return get_topic_by_id(topic_id, user)

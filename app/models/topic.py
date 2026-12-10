@@ -56,3 +56,7 @@ class Topic(BaseModel):
 class TopicDetail(Topic):
     author_username: str
     category_name: str
+
+
+class TopicLockUpdate(BaseModel):
+    is_locked: bool
