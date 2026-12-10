@@ -70,17 +70,18 @@ class Report(BaseModel):
     resolved_at: datetime | None = None
     # Measured by the database clock, like in notifications
     seconds_ago: int = 0
+    resolved_by_username: str | None = None
 
     @classmethod
     def from_row(cls, row: tuple) -> "Report":
         (id, reporter_id, reporter_username, target_type, target_id, reported_user_id,
          reported_username, reason, comment, snapshot, link, status, action,
-         resolved_by, created_at, resolved_at, seconds_ago) = row
+         resolved_by, created_at, resolved_at, seconds_ago, resolved_by_username) = row
         return cls(
             id=id, reporter_id=reporter_id, reporter_username=reporter_username,
             target_type=target_type, target_id=target_id,
             reported_user_id=reported_user_id, reported_username=reported_username,
             reason=reason, comment=comment, snapshot=snapshot, link=link,
             status=status, action=action, resolved_by=resolved_by,
-            created_at=created_at, resolved_at=resolved_at, seconds_ago=seconds_ago,
+            created_at=created_at, resolved_at=resolved_at, seconds_ago=seconds_ago,resolved_by_username=resolved_by_username,
         )

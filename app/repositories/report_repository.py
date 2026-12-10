@@ -2,15 +2,17 @@ from app.database import insert_query, read_query, update_query
 from app.models.report import Report, ReportAction, ReportReason, ReportStatus, ReportTarget
 
 # Every query that returns reports selects these columns in this order (see Report.from_row).
-# users is joined twice: once for the reporter, once for the reported user.
+# users is joined three times: the reporter, the reported user and the admin who resolved it
+# (LEFT JOIN for the admin, because open reports have no resolved_by yet).
 _SELECT = """
     SELECT r.id, r.reporter_id, reporter.username, r.target_type, r.target_id,
            r.reported_user_id, reported.username, r.reason, r.comment, r.snapshot,
            r.link, r.status, r.action, r.resolved_by, r.created_at, r.resolved_at,
-           TIMESTAMPDIFF(SECOND, r.created_at, NOW())
+           TIMESTAMPDIFF(SECOND, r.created_at, NOW()), resolver.username
     FROM reports r
     JOIN users reporter ON reporter.id = r.reporter_id
     JOIN users reported ON reported.id = r.reported_user_id
+    LEFT JOIN users resolver ON resolver.id = r.resolved_by
 """
 
 
