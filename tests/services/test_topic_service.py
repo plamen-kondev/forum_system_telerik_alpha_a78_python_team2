@@ -172,6 +172,60 @@ def test_create_topic_success(monkeypatch):
     assert result == expected_topic
 
 
+def test_create_topic_without_tags(monkeypatch):
+    data = TopicCreate(
+        title='This is a valid test title',
+        content='There is enough stuff for a valid test content',
+        category_id=1
+    )
+
+    expected_topic = Topic(
+        id=42,
+        author_id=1,
+        category_id=data.category_id,
+        title=data.title,
+        content=data.content,
+        is_locked=False,
+        is_private=False,
+        created_at=datetime.now()
+    )
+
+    monkeypatch.setattr(
+        topic_repository,
+        'category_exists',
+        lambda category_id: True
+    )
+
+    monkeypatch.setattr(
+        topic_repository,
+        'create_topic',
+        lambda author_id, category_id, title, content: 42
+    )
+
+    monkeypatch.setattr(
+        topic_repository,
+        'get_topic_by_id',
+        lambda topic_id: expected_topic
+    )
+
+    monkeypatch.setattr(
+        tag_repository,
+        'get_tags_by_ids',
+        lambda tag_ids: []
+    )
+
+    monkeypatch.setattr(
+        topic_repository,
+        'set_topic_tags',
+        lambda topic_id, tag_ids: None
+    )
+
+    result = topic_service.create_topic(data, 1)
+
+    assert data.tag_ids == []
+    assert result == expected_topic
+
+
 def test_topic_not_found(monkeypatch):
 
     monkeypatch.setattr(
@@ -344,6 +398,51 @@ def test_update_topic_success(monkeypatch, public_topic, topic_author, updated_p
     result = topic_service.update_topic(public_topic.id, data, topic_author)
 
     assert result == updated_public_topic
+
+
+def test_update_topic_remove_all_tags(
+    monkeypatch, public_topic, topic_author
+):
+    data = TopicUpdate(tag_ids=[])
+
+    calls = []
+
+    monkeypatch.setattr(
+        topic_service,
+        'get_editable_topic',
+        lambda topic_id, user: public_topic
+    )
+
+    monkeypatch.setattr(
+        tag_repository,
+        'get_tags_by_ids',
+        lambda tag_ids: []
+    )
+
+    monkeypatch.setattr(
+        topic_repository,
+        'set_topic_tags',
+        lambda topic_id, tag_ids: calls.append((topic_id, tag_ids))
+    )
+
+    monkeypatch.setattr(
+        topic_repository,
+        'update_topic',
+        lambda topic_id, title, content: 1
+    )
+
+    monkeypatch.setattr(
+        topic_service,
+        'get_topic_by_id',
+        lambda topic_id, user: public_topic
+    )
+
+    result = topic_service.update_topic(
+        public_topic.id, data, topic_author
+    )
+
+    assert result == public_topic
+    assert calls == [(public_topic.id, [])]
 
 
 def test_update_topic_not_found(monkeypatch, topic_author):

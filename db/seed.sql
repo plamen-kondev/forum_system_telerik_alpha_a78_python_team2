@@ -16,6 +16,19 @@ INSERT INTO categories (id, name) VALUES
     (5, 'Music'),
     (6, 'Tech');
 
+-- ===== Tags =====
+INSERT INTO tags (id, name) VALUES
+    (1, 'food'),
+    (2, 'cars'),
+    (3, 'travel'),
+    (4, 'gaming'),
+    (5, 'music'),
+    (6, 'technology'),
+    (7, 'science'),
+    (8, 'society'),
+    (9, 'programming'),
+    (10, 'lifestyle');
+
 -- ===== Users =====
 -- password_hash is the bcrypt hash of "hottakes123" (same format the app creates on register)
 INSERT INTO users (id, first_name, last_name, email, username, password_hash, role, is_blocked, created_at) VALUES
@@ -79,6 +92,26 @@ INSERT INTO topics (id, author_id, category_id, title, content, is_locked, is_pr
     (15, 6,  1, 'Banitsa beats every croissant you can buy in Paris',
         'A fresh banitsa with ayran in the morning is better than any croissant. Crispy, filling and cheap. French bakeries are mostly marketing.',
         FALSE, FALSE, NOW() - INTERVAL 20 HOUR);
+
+-- ===== Topic tags =====
+INSERT INTO topic_tags (topic_id, tag_id) VALUES
+    (1, 1),
+    (2, 2),
+    (3, 3),
+    (4, 4),
+    (5, 5),
+    (6, 9),
+    (6, 6),
+    (7, 1),
+    (8, 2),
+    (9, 3),
+    (10, 4),
+    (11, 6),
+    (12, 5),
+    (13, 3),
+    (14, 9),
+    (14, 6),
+    (15, 1);
 
 -- ===== Private topic members =====
 INSERT INTO topic_members (topic_id, user_id, added_at) VALUES

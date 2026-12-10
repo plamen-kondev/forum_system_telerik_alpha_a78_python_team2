@@ -10,6 +10,9 @@ DROP TABLE IF EXISTS notifications;
 DROP TABLE IF EXISTS topic_members;
 DROP TABLE IF EXISTS reply_votes;
 DROP TABLE IF EXISTS replies;
+DROP TABLE IF EXISTS tag_requests;
+DROP TABLE IF EXISTS topic_tags;
+DROP TABLE IF EXISTS tags;
 DROP TABLE IF EXISTS topics;
 DROP TABLE IF EXISTS categories;
 DROP TABLE IF EXISTS users;
@@ -124,7 +127,8 @@ CREATE TABLE notification_settings (
 -- One table for every kind of report (topic, reply or user).
 -- target_id is not a foreign key because it points to a different table depending on target_type;
 -- snapshot keeps a copy of the reported text, so the admin still sees it if the content gets deleted.
-CREATE TABLE reports (
+CREATE TABLE reports
+(
     id               INT AUTO_INCREMENT PRIMARY KEY,
     reporter_id      INT          NOT NULL,
     target_type      ENUM('topic', 'reply', 'user') NOT NULL,
@@ -136,11 +140,50 @@ CREATE TABLE reports (
     link             VARCHAR(255) NOT NULL DEFAULT '',
     status           ENUM('open', 'resolved') NOT NULL DEFAULT 'open',
     action           ENUM('dismissed', 'deleted', 'locked', 'blocked') NULL,
-    resolved_by      INT          NULL,
+    resolved_by      INT NULL,
     created_at       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    resolved_at      DATETIME     NULL,
-    INDEX idx_reports_status_created (status, created_at),
-    CONSTRAINT fk_reports_reporter FOREIGN KEY (reporter_id) REFERENCES users(id) ON DELETE CASCADE,
-    CONSTRAINT fk_reports_reported_user FOREIGN KEY (reported_user_id) REFERENCES users(id) ON DELETE CASCADE,
-    CONSTRAINT fk_reports_resolved_by FOREIGN KEY (resolved_by) REFERENCES users(id) ON DELETE SET NULL
+    resolved_at      DATETIME NULL,
+    INDEX            idx_reports_status_created (status, created_at),
+    CONSTRAINT fk_reports_reporter FOREIGN KEY (reporter_id) REFERENCES users (id) ON DELETE CASCADE,
+    CONSTRAINT fk_reports_reported_user FOREIGN KEY (reported_user_id) REFERENCES users (id) ON DELETE CASCADE,
+    CONSTRAINT fk_reports_resolved_by FOREIGN KEY (resolved_by) REFERENCES users (id) ON DELETE SET NULL
+);
+
+CREATE TABLE tags (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(16) NOT NULL UNIQUE,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT chk_tags_name_length
+        CHECK (CHAR_LENGTH(name) BETWEEN 3 AND 16)
+);
+
+CREATE TABLE topic_tags (
+    topic_id INT NOT NULL,
+    tag_id INT NOT NULL,
+    PRIMARY KEY (topic_id, tag_id),
+    CONSTRAINT fk_topic_tags_topic
+        FOREIGN KEY (topic_id) REFERENCES topics(id)
+        ON DELETE CASCADE,
+    CONSTRAINT fk_topic_tags_tag
+        FOREIGN KEY (tag_id) REFERENCES tags(id)
+        ON DELETE CASCADE
+);
+
+CREATE TABLE tag_requests (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(16) NOT NULL,
+    requested_by INT NOT NULL,
+    status ENUM('pending', 'approved', 'rejected')
+        NOT NULL DEFAULT 'pending',
+    reviewed_by INT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    reviewed_at DATETIME NULL,
+    CONSTRAINT chk_tag_requests_name_length
+        CHECK (CHAR_LENGTH(name) BETWEEN 3 AND 16),
+    CONSTRAINT fk_tag_requests_user
+        FOREIGN KEY (requested_by) REFERENCES users(id)
+        ON DELETE CASCADE,
+    CONSTRAINT fk_tag_requests_reviewer
+        FOREIGN KEY (reviewed_by) REFERENCES users(id)
+        ON DELETE SET NULL
 );
