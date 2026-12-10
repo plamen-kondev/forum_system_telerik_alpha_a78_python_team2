@@ -28,6 +28,33 @@
                     <div class="form-text">16–128 characters.</div>
                     {% endif %}
                 </div>
+
+                                <div class="mb-4">
+                    <label for="tag_ids" class="form-label">Tags</label>
+
+                    <select id="tag_ids"
+                            name="tag_ids"
+                            class="form-select {% if errors.tag_ids %}is-invalid{% endif %}"
+                            multiple
+                            size="6"
+                            required>
+                        {% for tag in tags %}
+                            <option value="{{ tag.id }}"
+                                {% if tag.id|string in form.get('tag_ids', []) %}selected{% endif %}>
+                                {{ tag.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+
+                    <div class="form-text">
+                        Select between 1 and 8 tags. Hold Ctrl (Windows) or Cmd (Mac) to select multiple tags.
+                    </div>
+
+                    {% if errors.tag_ids %}
+                        <div class="invalid-feedback">{{ errors.tag_ids }}</div>
+                    {% endif %}
+                </div>
+                
                 <div class="mb-4">
                     <label for="content" class="form-label">Content</label>
 

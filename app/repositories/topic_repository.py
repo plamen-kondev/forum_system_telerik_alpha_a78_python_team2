@@ -1,8 +1,9 @@
 from typing import Literal
 
-from app.database import read_query, insert_query, update_query
+from app.database import read_query, insert_query, update_query, execute_transaction
 from app.models.topic import Topic, TopicDetail
 from app.models.home import TopicPreview
+from app.models.tag import Tag
 
 _TOPIC_COLUMNS = 'id, author_id, category_id, title, content, is_locked, is_private, best_reply_id, created_at, updated_at'
 
@@ -19,8 +20,19 @@ def create_topic(author_id: int, category_id: int, title: str, content: str) -> 
 
 
 def get_topic_by_id(topic_id: int) -> Topic | None:
-    rows = read_query(f'SELECT {_TOPIC_COLUMNS} FROM topics where id = ?', (topic_id,))
-    return _first_or_none(rows)
+    rows = read_query(
+        f'SELECT {_TOPIC_COLUMNS} FROM topics WHERE id = ?',
+        (topic_id,)
+    )
+
+    topic = _first_or_none(rows)
+
+    if topic is None:
+        return None
+
+    topic.tags = get_topic_tags(topic_id)
+    return topic
+
 
 def category_exists(category_id: int) -> bool:
     rows = read_query('SELECT 1 from categories where id = ?', (category_id,))
@@ -65,7 +77,14 @@ def get_public_topics(
         sql += ' DESC'
         
     rows = read_query(sql, tuple(params))
-    return [Topic.from_row(row) for row in rows]
+
+    topics = [Topic.from_row(row) for row in rows]
+
+    for topic in topics:
+        topic.tags = get_topic_tags(topic.id)
+
+    return topics
+
 
 def update_topic(
         topic_id: int,
@@ -100,7 +119,8 @@ def get_public_previews(
         search: str | None = None,
         category_id: int | None = None,
         sort_order: Literal['asc', 'desc'] = 'desc',
-        sort_by: Literal['created_at', 'reply_count'] = 'created_at'
+        sort_by: Literal['created_at', 'reply_count'] = 'created_at',
+        tag_id: int | None = None
 ) -> list[TopicPreview]:
 
     sql = """
@@ -123,6 +143,17 @@ def get_public_previews(
     if category_id is not None:
         sql += ' AND t.category_id = ?'
         params.append(category_id)
+
+    if tag_id is not None:
+        sql += """
+            AND EXISTS (
+                SELECT 1
+                FROM topic_tags tt
+                WHERE tt.topic_id = t.id
+                  AND tt.tag_id = ?
+            )
+        """
+        params.append(tag_id)
 
     sql += """
         GROUP BY t.id, t.title, u.username, c.name,
@@ -179,6 +210,7 @@ def get_topic_detail(topic_id: int) -> TopicDetail | None:
 
     row = rows[0]
     topic = Topic.from_row(row[:10])
+    topic.tags = get_topic_tags(topic_id)
 
     return TopicDetail(
         **topic.model_dump(),
@@ -189,5 +221,39 @@ def get_topic_detail(topic_id: int) -> TopicDetail | None:
 
 def set_topic_locked(topic_id: int, is_locked: bool) -> int:
     sql = 'UPDATE topics SET is_locked = ? WHERE id = ?'
-
     return update_query(sql, (is_locked, topic_id))
+
+
+def set_topic_tags(topic_id: int, tag_ids: list[int]) -> None:
+    queries = [
+        (
+            'DELETE FROM topic_tags WHERE topic_id = ?',
+            (topic_id,)
+        )
+    ]
+
+    for tag_id in tag_ids:
+        queries.append((
+            'INSERT INTO topic_tags (topic_id, tag_id) VALUES (?, ?)',
+            (topic_id, tag_id)
+        ))
+
+    execute_transaction(queries)
+
+
+def get_topic_tags(topic_id: int) -> list[Tag]:
+    rows = read_query(
+        """
+        SELECT t.id, t.name, t.created_at
+        FROM tags t
+        JOIN topic_tags tt ON tt.tag_id = t.id
+        WHERE tt.topic_id = ?
+        ORDER BY t.name
+        """,
+        (topic_id,)
+    )
+
+    return [
+        Tag(id=id, name=name, created_at=created_at)
+        for id, name, created_at in rows
+    ]
