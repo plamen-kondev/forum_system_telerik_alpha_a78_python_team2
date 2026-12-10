@@ -4,6 +4,7 @@ CREATE DATABASE IF NOT EXISTS hot_takes
 USE hot_takes;
 
 SET FOREIGN_KEY_CHECKS = 0;
+DROP TABLE IF EXISTS reports;
 DROP TABLE IF EXISTS notification_settings;
 DROP TABLE IF EXISTS notifications;
 DROP TABLE IF EXISTS topic_members;
@@ -121,6 +122,31 @@ CREATE TABLE notification_settings (
     notify_own_topics    BOOLEAN NOT NULL DEFAULT TRUE,
     notify_joined_topics BOOLEAN NOT NULL DEFAULT TRUE,
     CONSTRAINT fk_notification_settings_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+-- One table for every kind of report (topic, reply or user).
+-- target_id is not a foreign key because it points to a different table depending on target_type;
+-- snapshot keeps a copy of the reported text, so the admin still sees it if the content gets deleted.
+CREATE TABLE reports
+(
+    id               INT AUTO_INCREMENT PRIMARY KEY,
+    reporter_id      INT          NOT NULL,
+    target_type      ENUM('topic', 'reply', 'user') NOT NULL,
+    target_id        INT          NOT NULL,
+    reported_user_id INT          NOT NULL,
+    reason           ENUM('spam', 'offensive', 'harassment', 'off_topic', 'other') NOT NULL,
+    comment          VARCHAR(500) NOT NULL DEFAULT '',
+    snapshot         VARCHAR(500) NOT NULL,
+    link             VARCHAR(255) NOT NULL DEFAULT '',
+    status           ENUM('open', 'resolved') NOT NULL DEFAULT 'open',
+    action           ENUM('dismissed', 'deleted', 'locked', 'blocked') NULL,
+    resolved_by      INT NULL,
+    created_at       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    resolved_at      DATETIME NULL,
+    INDEX            idx_reports_status_created (status, created_at),
+    CONSTRAINT fk_reports_reporter FOREIGN KEY (reporter_id) REFERENCES users (id) ON DELETE CASCADE,
+    CONSTRAINT fk_reports_reported_user FOREIGN KEY (reported_user_id) REFERENCES users (id) ON DELETE CASCADE,
+    CONSTRAINT fk_reports_resolved_by FOREIGN KEY (resolved_by) REFERENCES users (id) ON DELETE SET NULL
 );
 
 CREATE TABLE tags (

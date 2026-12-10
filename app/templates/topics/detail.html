@@ -11,7 +11,11 @@
             <a href="/topics" class="link-quiet">
                 &larr; Back to opinions
             </a>
-
+            {% if request.query_params.get('report') == 'sent' %}
+            <div class="form-success mt-3" role="status">Thanks, an admin will review your report.</div>
+            {% elif request.query_params.get('report_error') %}
+            <div class="form-error mt-3" role="alert">{{ request.query_params.get('report_error') }}</div>
+            {% endif %}
             <h1 class="home-title mt-4 text-break">{{ topic.title }}</h1>
 
             <div class="take-meta mb-4">
@@ -26,6 +30,13 @@
                 <span>
                     <i class="bi bi-lock-fill"></i> Locked
                 </span>
+                {% endif %}
+                {% if user and not user.is_blocked and user.id != topic.author_id %}
+                <button type="button" class="report-btn" data-bs-toggle="modal" data-bs-target="#reportModal"
+                        data-report-type="topic" data-report-id="{{ topic.id }}"
+                        data-author-id="{{ topic.author_id }}" data-author-name="{{ topic.author_username }}">
+                    <i class="bi bi-flag"></i> Report
+                </button>
                 {% endif %}
             </div>
 
@@ -52,6 +63,13 @@
                     <div class="take-meta mb-2">
                         <span><strong>{{ reply.author_username }}</strong></span>
                         <span>{{ reply.created_at.strftime('%d %b %Y') }}</span>
+                        {% if user and not user.is_blocked and user.id != reply.author_id %}
+                        <button type="button" class="report-btn" data-bs-toggle="modal" data-bs-target="#reportModal"
+                                data-report-type="reply" data-report-id="{{ reply.id }}"
+                                data-author-id="{{ reply.author_id }}" data-author-name="{{ reply.author_username }}">
+                            <i class="bi bi-flag"></i> Report
+                        </button>
+                        {% endif %}
                     </div>
 
                     <p class="mb-0">{{ reply.content }}</p>
@@ -106,4 +124,7 @@
 
     </div>
 </div>
+{% if user and not user.is_blocked %}
+{% include "reports/_modal.html" %}
+{% endif %}
 {% endblock %}

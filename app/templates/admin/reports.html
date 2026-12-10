@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block title %}Reports{% endblock %}
+
+{# "5 min ago" from the seconds the database measured (same idea as the notifications bell) #}
+{% macro time_ago(seconds) -%}
+    {%- if seconds < 60 -%}just now
+    {%- elif seconds < 3600 -%}{{ seconds // 60 }} min ago
+    {%- elif seconds < 86400 -%}{{ seconds // 3600 }} h ago
+    {%- else -%}{{ seconds // 86400 }} d ago
+    {%- endif -%}
+{%- endmacro %}
+
+{% block content %}
+<div class="container py-5">
+    {% include "admin/_nav.html" %}
+
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+        <div>
+            <h1 class="page-title">Reports</h1>
+            <p class="page-lede mb-0">Content and users that members flagged. One decision closes every report about the same thing.</p>
+        </div>
+        <div class="btn-group" role="group" aria-label="Filter reports">
+            <a href="/admin/reports?status=open"
+               class="btn btn-sm {{ 'btn-hot' if status == 'open' else 'btn-outline-secondary' }}">Open</a>
+            <a href="/admin/reports?status=resolved"
+               class="btn btn-sm {{ 'btn-hot' if status == 'resolved' else 'btn-outline-secondary' }}">Resolved</a>
+        </div>
+    </div>
+
+    {% if msg %}<div class="form-success" role="status">{{ msg }}</div>{% endif %}
+    {% if error %}<div class="form-error" role="alert">{{ error }}</div>{% endif %}
+
+    {% if reports %}
+    <ul class="report-list">
+        {% for r in reports %}
+        <li class="report-card">
+            <div class="take-meta mb-2">
+                <span class="pill">{{ r.target_type.value }}</span>
+                <span class="fw-semibold report-reason">{{ r.reason.label }}</span>
+                <span>reported by <strong>{{ r.reporter_username }}</strong></span>
+                <span>{{ time_ago(r.seconds_ago) }}</span>
+            </div>
+
+            {# The copy taken when the report was made, so it is still here if the content was deleted #}
+            <blockquote class="report-snapshot text-break">{{ r.snapshot }}</blockquote>
+
+            {% if r.comment %}
+            <p class="mb-2"><span class="text-body-secondary">Comment:</span> {{ r.comment }}</p>
+            {% endif %}
+
+            <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
+                <span class="text-body-secondary small me-auto">
+                    Author: <strong>{{ r.reported_username }}</strong>
+                    {% if r.link %} &middot; <a href="{{ r.link }}" class="link-quiet">View</a>{% endif %}
+                </span>
+
+                {% if r.status.value == 'open' %}
+                    {% for action in allowed_actions(r.target_type) %}
+                    {# Delete and block can't be undone from here, so ask first #}
+                    <form method="post" action="/admin/reports/{{ r.id }}/resolve" class="d-inline"
+                          {% if action.value in ['deleted', 'blocked'] %}onsubmit="return confirm('Are you sure?');"{% endif %}>
+                        <input type="hidden" name="action" value="{{ action.value }}">
+                        {% if action.value == 'dismissed' %}
+                        <button type="submit" class="btn btn-sm btn-outline-secondary">Dismiss</button>
+                        {% elif action.value == 'deleted' %}
+                        <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> Delete {{ r.target_type.value }}</button>
+                        {% elif action.value == 'locked' %}
+                        <button type="submit" class="btn btn-sm btn-outline-warning"><i class="bi bi-lock"></i> Lock topic</button>
+                        {% else %}
+                        <button type="submit" class="btn btn-sm btn-danger"><i class="bi bi-slash-circle"></i> Block {{ r.reported_username }}</button>
+                        {% endif %}
+                    </form>
+                    {% endfor %}
+                {% else %}
+                    <span class="pill">{{ r.action.value }}</span>
+                    <span class="text-body-secondary small">
+                        by {{ r.resolved_by_username or "a deleted admin" }}
+                        {% if r.resolved_at %}on {{ r.resolved_at.strftime('%d %b %Y, %H:%M') }}{% endif %}
+                    </span>
+                {% endif %}
+            </div>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <div class="empty-state">
+        <p class="mb-0">{{ "No open reports. All clear." if status == 'open' else "No resolved reports yet." }}</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
