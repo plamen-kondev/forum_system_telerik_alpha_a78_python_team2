@@ -24,16 +24,19 @@ def reply():
     return MagicMock(id=10, author_id=1)
 
 
+
 @patch("app.services.reply_service.reply_repository")
-@patch("app.services.reply_service.topic_repository")
-def test_get_replies(mock_topic_repo, mock_reply_repo):
-    mock_topic_repo.get_topic_by_id.return_value = MagicMock(is_locked=False)
-    mock_reply_repo.get_by_topic.return_value = []
+@patch("app.services.reply_service.topic_service")
+def test_get_replies(mock_topic_service, mock_repo):
+    expected = [MagicMock()]
+    mock_repo.get_by_topic.return_value = expected
 
     result = reply_service.get_replies(5)
 
-    assert result == []
-    mock_reply_repo.get_by_topic.assert_called_once_with(5)
+    mock_topic_service.get_topic_by_id.assert_called_once_with(5, None)
+    mock_repo.get_by_topic.assert_called_once_with(5)
+    assert result == expected
+
 
 
 @patch("app.services.reply_service.reply_repository")
@@ -53,31 +56,34 @@ def test_get_reply_success(mock_repo, reply):
     assert result == reply
 
 
-@patch("app.services.reply_service.notification_service")
 @patch("app.services.reply_service.reply_repository")
-@patch("app.services.reply_service.topic_repository")
-def test_create_reply_success(mock_topic_repo, mock_reply_repo, mock_notification_service, user):
-    topic = MagicMock(is_locked=False)
-    mock_topic_repo.get_topic_by_id.return_value = topic
-    mock_reply_repo.create.return_value = 10
-    created_reply = MagicMock(id=10)
-    mock_reply_repo.get_by_id.return_value = created_reply
+@patch("app.services.reply_service.topic_service")
+def test_create_reply_success(mock_topic_service, mock_repo, user):
+    topic = MagicMock(id=5, is_locked=False)
+    mock_topic_service.get_topic_by_id.return_value = topic
+    mock_repo.create.return_value = 10
+    expected_reply = MagicMock(id=10)
+    mock_repo.get_by_id.return_value = expected_reply
 
-    data = ReplyCreate(content="This is a test reply")
+    result = reply_service.create_reply(
+        5,
+        ReplyCreate(content="Test reply"),
+        user,
+    )
 
-    result = reply_service.create_reply(5, data, user)
-
-    assert result == created_reply
-    mock_reply_repo.create.assert_called_once_with(
+    assert result == expected_reply
+    mock_repo.create.assert_called_once_with(
         topic_id=5,
         author_id=user.id,
-        content=data.content,
+        content="Test reply",
     )
 
 
-@patch("app.services.reply_service.topic_repository")
-def test_create_reply_topic_not_found(mock_topic_repo, user):
-    mock_topic_repo.get_topic_by_id.return_value = None
+@patch("app.services.reply_service.topic_service")
+def test_create_reply_topic_not_found(mock_topic_service, user):
+    mock_topic_service.get_topic_by_id.side_effect = NotFoundError(
+        "Topic not found"
+    )
 
     data = ReplyCreate(content="This is a test reply")
 
@@ -85,9 +91,11 @@ def test_create_reply_topic_not_found(mock_topic_repo, user):
         reply_service.create_reply(5, data, user)
 
 
-@patch("app.services.reply_service.topic_repository")
-def test_create_reply_topic_locked(mock_topic_repo, user):
-    mock_topic_repo.get_topic_by_id.return_value = MagicMock(is_locked=True)
+@patch("app.services.reply_service.topic_service")
+def test_create_reply_topic_locked(mock_topic_service, user):
+    mock_topic_service.get_topic_by_id.return_value = MagicMock(
+        is_locked=True
+    )
 
     data = ReplyCreate(content="This is a test reply")
 
@@ -96,8 +104,13 @@ def test_create_reply_topic_locked(mock_topic_repo, user):
 
 
 @patch("app.services.reply_service.reply_repository")
-def test_update_reply_success(mock_repo, user, reply):
+@patch("app.services.reply_service.topic_service")
+def test_update_reply_success(mock_topic_service, mock_repo, user, reply):
+    reply.topic_id = 5
     mock_repo.get_by_id.return_value = reply
+    mock_topic_service.get_topic_by_id.return_value = MagicMock(
+        is_locked=False
+    )
     data = ReplyUpdate(content="Updated reply")
 
     result = reply_service.update_reply(10, data, user)
@@ -107,8 +120,15 @@ def test_update_reply_success(mock_repo, user, reply):
 
 
 @patch("app.services.reply_service.reply_repository")
-def test_update_reply_forbidden(mock_repo, user):
-    mock_repo.get_by_id.return_value = MagicMock(author_id=99)
+@patch("app.services.reply_service.topic_service")
+def test_update_reply_forbidden(mock_topic_service, mock_repo, user):
+    mock_repo.get_by_id.return_value = MagicMock(
+        author_id=99,
+        topic_id=5,
+    )
+    mock_topic_service.get_topic_by_id.return_value = MagicMock(
+        is_locked=False
+    )
     data = ReplyUpdate(content="Updated reply")
 
     with pytest.raises(ForbiddenError):
@@ -193,31 +213,79 @@ def test_get_reply_previews_access_denied(monkeypatch):
 
 
 
+
 @patch("app.services.reply_service.notification_service")
 @patch("app.services.reply_service.reply_repository")
-@patch("app.services.reply_service.topic_repository")
-def test_create_reply_sends_notifications(mock_topic_repo, mock_reply_repo, mock_notification_service, user):
+@patch("app.services.reply_service.topic_service")
+def test_create_reply_sends_notifications(
+    mock_topic_service,
+    mock_reply_repo,
+    mock_notification_service,
+    user,
+):
     topic = MagicMock(id=5, is_locked=False)
-    mock_topic_repo.get_topic_by_id.return_value = topic
+    mock_topic_service.get_topic_by_id.return_value = topic
+
     mock_reply_repo.create.return_value = 10
     created_reply = MagicMock(id=10)
     mock_reply_repo.get_by_id.return_value = created_reply
 
-    reply_service.create_reply(5, ReplyCreate(content="Nice take"), user)
+    reply_service.create_reply(
+        5,
+        ReplyCreate(content="Nice take"),
+        user,
+    )
 
-    mock_notification_service.notify_new_reply.assert_called_once_with(topic, created_reply, user)
+    mock_notification_service.notify_new_reply.assert_called_once_with(
+        topic,
+        created_reply,
+        user,
+    )
+
 
 
 @patch("app.services.reply_service.notification_service")
 @patch("app.services.reply_service.reply_repository")
-@patch("app.services.reply_service.topic_repository")
-def test_create_reply_survives_notification_failure(mock_topic_repo, mock_reply_repo, mock_notification_service, user):
-    mock_topic_repo.get_topic_by_id.return_value = MagicMock(id=5, is_locked=False)
+@patch("app.services.reply_service.topic_service")
+def test_create_reply_survives_notification_failure(
+    mock_topic_service,
+    mock_reply_repo,
+    mock_notification_service,
+    user,
+):
+    mock_topic_service.get_topic_by_id.return_value = MagicMock(
+        id=5,
+        is_locked=False,
+    )
     mock_reply_repo.create.return_value = 10
     created_reply = MagicMock(id=10)
     mock_reply_repo.get_by_id.return_value = created_reply
-    mock_notification_service.notify_new_reply.side_effect = Exception("database is down")
+    mock_notification_service.notify_new_reply.side_effect = Exception(
+        "database is down"
+    )
 
-    result = reply_service.create_reply(5, ReplyCreate(content="Nice take"), user)
+    result = reply_service.create_reply(
+        5,
+        ReplyCreate(content="Nice take"),
+        user,
+    )
 
     assert result == created_reply
+
+
+@patch("app.services.reply_service.reply_repository")
+@patch("app.services.reply_service.topic_service")
+def test_update_reply_topic_locked(mock_topic_service, mock_repo, user):
+    mock_repo.get_by_id.return_value = MagicMock(
+        author_id=user.id,
+        topic_id=5,
+    )
+    mock_topic_service.get_topic_by_id.return_value = MagicMock(
+        is_locked=True
+    )
+    data = ReplyUpdate(content="Updated reply")
+
+    with pytest.raises(BadRequestError):
+        reply_service.update_reply(10, data, user)
+
+    mock_repo.update.assert_not_called()

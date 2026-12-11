@@ -8,6 +8,8 @@ from app.common.templates import templates
 from app.models.user import User
 from app.services import topic_service, stats_service, reply_service, tag_service
 from app.common.exceptions import BadRequestError
+from app.models.reply import ReplyCreate
+from app.services import reply_vote_service
 # include_in_schema=False -> HTML pages don't show up in the Swagger API docs
 router = APIRouter(prefix='/topics', include_in_schema=False)
 
@@ -205,17 +207,27 @@ def list_topics(
     )
 
 @router.get('/{topic_id}', response_class=HTMLResponse)
-def topic_detail(request: Request, topic_id: int = Path(gt=0), user: User | None = Depends(get_optional_user)):
+def topic_detail(
+    request: Request,
+    topic_id: int = Path(gt=0),
+    user: User | None = Depends(get_optional_user)
+):
     topic = topic_service.get_topic_detail(topic_id, user)
     replies = reply_service.get_reply_previews(topic_id, user)
-    
+
+    reply_votes = {
+        reply.id: reply_vote_service.get_vote_summary(reply.id, user)
+        for reply in replies
+    }
+
     return templates.TemplateResponse(
         request,
         'topics/detail.html',
         {
             'user': user,
             'topic': topic,
-            'replies': replies
+            'replies': replies,
+            'reply_votes': reply_votes,
         }
     )
 
@@ -258,4 +270,19 @@ def set_topic_locked_submit(
     return RedirectResponse(
         url=f'/topics/{topic_id}',
         status_code=303
+    )
+
+
+@router.post("/{topic_id}/replies")
+def create_reply_submit(
+    topic_id: int = Path(gt=0),
+    content: str = Form(""),
+    user: User = Depends(require_not_blocked),
+):
+    data = ReplyCreate(content=content)
+    reply_service.create_reply(topic_id, data, user)
+
+    return RedirectResponse(
+        url=f"/topics/{topic_id}",
+        status_code=303,
     )
