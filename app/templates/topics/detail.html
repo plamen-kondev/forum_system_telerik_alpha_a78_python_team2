@@ -45,6 +45,31 @@
 
             <h2 class="section-title">Arguments</h2>
 
+            {% if user and not user.is_blocked and not topic.is_locked %}
+            <div class="mb-4">
+                <form method="post" action="/topics/{{ topic.id }}/replies">
+                    <div class="mb-3">
+                        <label for="replyContent" class="form-label">Your argument</label>
+                        <textarea
+                            id="replyContent"
+                            name="content"
+                            class="form-control"
+                            rows="4"
+                            placeholder="Share your argument..."
+                            required
+                        ></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-hot">
+                        Post reply
+                    </button>
+                </form>
+            </div>
+            {% elif topic.is_locked %}
+            <p class="text-muted">This topic is locked. No new replies can be posted.</p>
+            {% elif not user %}
+            <p><a href="/login">Log in</a> to join the discussion.</p>
+            {% endif %}
+
             {% if replies %}
             <ul class="take-list">
                 {% for reply in replies %}
@@ -55,6 +80,30 @@
                     </div>
 
                     <p class="mb-0">{{ reply.content }}</p>
+
+                    {% set vote = reply_votes[reply.id] %}
+
+                    <div class="d-flex align-items-center gap-2 mt-3">
+                        <button
+                            type="button"
+                            class="btn btn-sm {% if vote.my_vote == true %}btn-primary{% else %}btn-outline-primary{% endif %}"
+                            onclick="voteReply({{ reply.id }}, true)"
+                            {% if not user or user.is_blocked %}disabled{% endif %}
+                        >
+                            <i class="bi bi-hand-thumbs-up"></i>
+                            Like <span id="likes-{{ reply.id }}">{{ vote.likes }}</span>
+                        </button>
+
+                        <button
+                            type="button"
+                            class="btn btn-sm {% if vote.my_vote == false %}btn-danger{% else %}btn-outline-danger{% endif %}"
+                            onclick="voteReply({{ reply.id }}, false)"
+                            {% if not user or user.is_blocked %}disabled{% endif %}
+                        >
+                            <i class="bi bi-hand-thumbs-down"></i>
+                            Dislike <span id="dislikes-{{ reply.id }}">{{ vote.dislikes }}</span>
+                        </button>
+                    </div>
                 </li>
                 {% endfor %}
             </ul>
