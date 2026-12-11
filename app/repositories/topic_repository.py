@@ -191,3 +191,12 @@ def set_topic_locked(topic_id: int, is_locked: bool) -> int:
     sql = 'UPDATE topics SET is_locked = ? WHERE id = ?'
 
     return update_query(sql, (is_locked, topic_id))
+
+def set_best_reply(
+        topic_id: int,
+        reply_id: int | None
+) -> int:
+    sql = 'UPDATE topics SET best_reply_id = ? WHERE id = ?'
+
+    return update_query(sql, (reply_id, topic_id))
+    

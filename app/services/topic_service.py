@@ -2,7 +2,7 @@ from typing import Literal
 
 from app.models.home import TopicPreview
 from app.models.topic import Topic,TopicCreate, TopicDetail, TopicUpdate
-from app.repositories import topic_repository
+from app.repositories import reply_repository, topic_repository
 from app.common.exceptions import AppError, NotFoundError, ForbiddenError, BadRequestError
 from app.common.auth import User
 
@@ -113,4 +113,25 @@ def set_topic_locked(
     get_topic_by_id(topic_id, user) # We use this to verify that the topic exists before attempting to update it
     topic_repository.set_topic_locked(topic_id, is_locked)
     
+    return get_topic_by_id(topic_id, user)
+
+
+def set_best_reply(
+        topic_id: int,
+        reply_id: int | None,
+        user: User
+):
+    topic = get_editable_topic(topic_id, user)
+    
+    if reply_id is not None:
+        reply = reply_repository.get_by_id(reply_id)
+
+        if reply is None:
+            raise NotFoundError('Reply does not exist.')
+
+        if reply.topic_id != topic.id:
+            raise BadRequestError('Reply belongs to another topic.')
+
+    topic_repository.set_best_reply(topic_id, reply_id)
+
     return get_topic_by_id(topic_id, user)
