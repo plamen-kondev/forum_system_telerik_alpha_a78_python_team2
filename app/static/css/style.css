@@ -529,3 +529,54 @@ a:focus-visible,
 .notif-foot:hover {
     color: var(--hot);
 }
+
+/* ===== Reports ===== */
+.report-btn {
+    margin-left: auto;          /* push the button to the right end of the meta line */
+    border: 0;
+    background: none;
+    padding: 0;
+    font-size: 0.85rem;
+    color: var(--muted);
+}
+.report-btn:hover,
+.report-btn:focus-visible {
+    color: var(--hot);
+}
+.report-legend {
+    font-size: 1rem;
+    font-weight: 600;
+    margin-bottom: 0.4rem;
+}
+
+
+/* ===== Admin reports ===== */
+.admin-nav .nav-link {
+    color: var(--muted);
+}
+.admin-nav .nav-link.active {
+    color: var(--ink);
+}
+.report-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 1rem;
+}
+.report-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 1.1rem 1.25rem;
+}
+.report-reason {
+    color: var(--hot);
+}
+.report-snapshot {
+    margin: 0 0 0.75rem;
+    padding: 0.5rem 0.9rem;
+    border-left: 3px solid var(--line);
+    color: var(--ink);
+    white-space: pre-wrap;    /* keep the line breaks of a reported reply */
+}

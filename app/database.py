@@ -33,3 +33,18 @@ def update_query(sql: str, params: tuple = ()) -> int:
         cursor.execute(sql, params)
         conn.commit()
         return cursor.rowcount
+
+
+def execute_transaction(queries: list[tuple[str, tuple]]) -> None:
+    with _get_connection() as conn:
+        cursor = conn.cursor()
+
+        try:
+            for sql, params in queries:
+                cursor.execute(sql, params)
+
+            conn.commit()
+
+        except Exception:
+            conn.rollback()
+            raise

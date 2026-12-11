@@ -16,6 +16,19 @@ INSERT INTO categories (id, name) VALUES
     (5, 'Music'),
     (6, 'Tech');
 
+-- ===== Tags =====
+INSERT INTO tags (id, name) VALUES
+    (1, 'food'),
+    (2, 'cars'),
+    (3, 'travel'),
+    (4, 'gaming'),
+    (5, 'music'),
+    (6, 'technology'),
+    (7, 'science'),
+    (8, 'society'),
+    (9, 'programming'),
+    (10, 'lifestyle');
+
 -- ===== Users =====
 -- password_hash is the bcrypt hash of "hottakes123" (same format the app creates on register)
 INSERT INTO users (id, first_name, last_name, email, username, password_hash, role, is_blocked, created_at) VALUES
@@ -79,6 +92,26 @@ INSERT INTO topics (id, author_id, category_id, title, content, is_locked, is_pr
     (15, 6,  1, 'Banitsa beats every croissant you can buy in Paris',
         'A fresh banitsa with ayran in the morning is better than any croissant. Crispy, filling and cheap. French bakeries are mostly marketing.',
         FALSE, FALSE, NOW() - INTERVAL 20 HOUR);
+
+-- ===== Topic tags =====
+INSERT INTO topic_tags (topic_id, tag_id) VALUES
+    (1, 1),
+    (2, 2),
+    (3, 3),
+    (4, 4),
+    (5, 5),
+    (6, 9),
+    (6, 6),
+    (7, 1),
+    (8, 2),
+    (9, 3),
+    (10, 4),
+    (11, 6),
+    (12, 5),
+    (13, 3),
+    (14, 9),
+    (14, 6),
+    (15, 1);
 
 -- ===== Private topic members =====
 INSERT INTO topic_members (topic_id, user_id, added_at) VALUES
@@ -204,3 +237,28 @@ INSERT INTO notifications (user_id, type, message, link, is_read, created_at) VA
     (2, 'reply', 'desi.t replied to your take "Pineapple on pizza is the best topping ever made"',   '/topics/1', TRUE,  NOW() - INTERVAL 18 DAY + INTERVAL 5 HOUR),
     (2, 'reply', 'elena_v replied to your take "All-inclusive holidays are the best kind of holiday"', '/topics/9', FALSE, NOW() - INTERVAL 7 DAY + INTERVAL 2 HOUR),
     (2, 'reply', 'viktoria replied to your take "All-inclusive holidays are the best kind of holiday"', '/topics/9', FALSE, NOW() - INTERVAL 6 DAY);
+
+
+
+
+-- ===== Reports =====
+-- Open reports so the admin panel has something to review right after setup:
+-- troll_tony's jazz topic is reported by two people (one decision closes both),
+-- a reply that is off-topic, and troll_tony himself. One older report is already resolved.
+-- snapshot is a copy of the reported text, the same thing the app saves.
+INSERT INTO reports (reporter_id, target_type, target_id, reported_user_id, reason, comment, snapshot, link, status, action, resolved_by, created_at, resolved_at) VALUES
+    (4, 'topic', 12, 10, 'offensive',  '', 'Everyone who says they like jazz is just pretending', '/topics/12', 'open', NULL, NULL, NOW() - INTERVAL 2 DAY, NULL),
+    (6, 'topic', 12, 10, 'harassment', 'Calls everyone who disagrees a liar.', 'Everyone who says they like jazz is just pretending', '/topics/12', 'open', NULL, NULL, NOW() - INTERVAL 1 DAY, NULL),
+    (6, 'reply', 18, 9,  'off_topic',  '', 'Try skipping breakfast before a football match and tell me how it goes.', '/topics/7', 'open', NULL, NULL, NOW() - INTERVAL 5 HOUR, NULL),
+    (2, 'user',  10, 10, 'harassment', 'Insults people in almost every topic he posts in.', 'troll_tony', '', 'open', NULL, NULL, NOW() - INTERVAL 3 HOUR, NULL),
+    (8, 'reply', 21, 7,  'spam',       '', 'Agree about hybrids. The charging map outside Sofia, Plovdiv and Varna is still almost empty.', '/topics/8', 'resolved', 'dismissed', 1, NOW() - INTERVAL 9 DAY, NOW() - INTERVAL 8 DAY);
+
+-- The notifications those reports would have created: admin got one per report,
+-- viktoria got the "reviewed" message for the dismissed one.
+INSERT INTO notifications (user_id, type, message, link, is_read, created_at) VALUES
+    (1, 'report', 'New report: Spam in "Agree about hybrids. The charging map outside Sofia, Plovdiv..."', '/admin/reports', TRUE,  NOW() - INTERVAL 9 DAY),
+    (8, 'report', 'Your report about "Agree about hybrids. The charging map outside Sofia, Plovdiv..." was reviewed', '/', TRUE, NOW() - INTERVAL 8 DAY),
+    (1, 'report', 'New report: Offensive language in "Everyone who says they like jazz is just pretending"', '/admin/reports', FALSE, NOW() - INTERVAL 2 DAY),
+    (1, 'report', 'New report: Harassment in "Everyone who says they like jazz is just pretending"', '/admin/reports', FALSE, NOW() - INTERVAL 1 DAY),
+    (1, 'report', 'New report: Off-topic in "Try skipping breakfast before a football match and tell me h..."', '/admin/reports', FALSE, NOW() - INTERVAL 5 HOUR),
+    (1, 'report', 'New report: Harassment in "troll_tony"', '/admin/reports', FALSE, NOW() - INTERVAL 3 HOUR);

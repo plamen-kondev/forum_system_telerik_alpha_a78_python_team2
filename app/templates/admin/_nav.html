@@ -1,0 +1,12 @@
+{# Tabs shared by every admin page. active_tab and open_reports come from the router. #}
+<nav class="nav nav-underline admin-nav mb-4" aria-label="Admin sections">
+    <a class="nav-link {% if active_tab == 'users' %}active{% endif %}"
+       {% if active_tab == 'users' %}aria-current="page"{% endif %} href="/admin">
+        <i class="bi bi-people"></i> Users
+    </a>
+    <a class="nav-link {% if active_tab == 'reports' %}active{% endif %}"
+       {% if active_tab == 'reports' %}aria-current="page"{% endif %} href="/admin/reports">
+        <i class="bi bi-flag"></i> Reports
+        {% if open_reports %}<span class="badge rounded-pill text-bg-danger ms-1">{{ open_reports }}</span>{% endif %}
+    </a>
+</nav>

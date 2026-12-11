@@ -1,6 +1,7 @@
 from typing import Annotated
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, Field, field_validator, StringConstraints
 from datetime import datetime
+from app.models.tag import Tag
 
 Title = Annotated[str, StringConstraints(
     strip_whitespace=True,
@@ -19,11 +20,34 @@ class TopicCreate(BaseModel):
     title: Title
     content: Content
     category_id: int = Field(gt=0)
+    tag_ids: list[int] = Field(default_factory=list, max_length=8)
+
+    @field_validator("tag_ids")
+    @classmethod
+    def validate_tag_ids(cls, value):
+        if any(tag_id <= 0 for tag_id in value):
+            raise ValueError("Tag IDs must be positive")
+        if len(value) != len(set(value)):
+            raise ValueError("Duplicate tag IDs are not allowed")
+        return value
+
 
 class TopicUpdate(BaseModel):
     title: Title | None = None
     content: Content | None = None
+    tag_ids: list[int] | None = Field(default=None, max_length=8)
 
+    @field_validator("tag_ids")
+    @classmethod
+    def validate_tag_ids(cls, value):
+        if value is None:
+            return value
+        if any(tag_id <= 0 for tag_id in value):
+            raise ValueError("Tag IDs must be positive")
+        if len(value) != len(set(value)):
+            raise ValueError("Duplicate tag IDs are not allowed")
+        return value
+    
 class Topic(BaseModel):
     id: int
     author_id: int = Field(gt=0)
@@ -35,6 +59,7 @@ class Topic(BaseModel):
     best_reply_id: int | None = None
     created_at: datetime
     updated_at: datetime | None = None
+    tags: list[Tag] = Field(default_factory=list)
 
     @classmethod
     def from_row(cls, row: tuple) -> 'Topic':

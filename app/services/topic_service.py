@@ -5,13 +5,21 @@ from app.models.topic import Topic,TopicCreate, TopicDetail, TopicUpdate
 from app.repositories import reply_repository, topic_repository
 from app.common.exceptions import AppError, NotFoundError, ForbiddenError, BadRequestError
 from app.common.auth import User
+from app.repositories import tag_repository
 
 
 def create_topic(data: TopicCreate, author_id: int) -> Topic:
     if not topic_repository.category_exists(data.category_id):
         raise NotFoundError('Category not found')
 
+    tags = tag_repository.get_tags_by_ids(data.tag_ids)
+
+    if len(tags) != len(data.tag_ids):
+        raise BadRequestError('One or more selected tags do not exist')
+
+
     topic_id = topic_repository.create_topic(author_id, data.category_id, data.title, data.content)
+    topic_repository.set_topic_tags(topic_id, data.tag_ids)
     topic = topic_repository.get_topic_by_id(topic_id)
     if topic is None:
         raise AppError('Failed to retrieve newly created topic')
@@ -53,9 +61,20 @@ def update_topic(
         user: User
 ) -> Topic:
     topic = get_editable_topic(topic_id, user)
-    if data.title is None and data.content is None:
-        raise BadRequestError('No fields provided for update')   
+
+    if data.title is None and data.content is None and data.tag_ids is None:
+        raise BadRequestError('No fields provided for update')
+
+    if data.tag_ids is not None:
+        tags = tag_repository.get_tags_by_ids(data.tag_ids)
+
+        if len(tags) != len(data.tag_ids):
+            raise BadRequestError('One or more selected tags do not exist')
+
+        topic_repository.set_topic_tags(topic.id, data.tag_ids)
+
     topic_repository.update_topic(topic.id, data.title, data.content)
+
     return get_topic_by_id(topic_id, user)
 
 def get_editable_topic(topic_id: int, user: User) -> Topic:
@@ -85,10 +104,16 @@ def get_public_topic_previews(
         search: str | None = None,
         category_id: int | None = None,
         sort_order: Literal['asc', 'desc'] = 'desc',
-        sort_by: Literal['created_at', 'reply_count'] = 'created_at') -> list[TopicPreview]:
-    
+        sort_by: Literal['created_at', 'reply_count'] = 'created_at',
+        tag_id: int | None = None
+) -> list[TopicPreview]:
+
     return topic_repository.get_public_previews(
-        search, category_id, sort_order, sort_by
+        search=search,
+        category_id=category_id,
+        sort_order=sort_order,
+        sort_by=sort_by,
+        tag_id=tag_id
     )
 
 def get_topic_detail(topic_id: int, user: User | None ) -> TopicDetail:

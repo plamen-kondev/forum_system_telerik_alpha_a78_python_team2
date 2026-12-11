@@ -1,7 +1,7 @@
 
 from fastapi import APIRouter, Depends, status
 
-from app.common.auth import get_current_user, require_not_blocked
+from app.common.auth import get_current_user, get_optional_user, require_not_blocked
 from app.models.user import User
 from app.models.reply import ReplyCreate, ReplyUpdate, ReplyOut
 from app.services import reply_service
@@ -14,8 +14,11 @@ router = APIRouter(tags=["Replies"])
     "/api/topics/{topic_id}/replies",
     response_model=list[ReplyOut],
 )
-def get_replies(topic_id: int):
-    replies = reply_service.get_replies(topic_id)
+def get_replies(
+    topic_id: int,
+    user: User | None = Depends(get_optional_user),
+):
+    replies = reply_service.get_replies(topic_id, user)
     return [ReplyOut.from_reply(reply) for reply in replies]
 
 

@@ -1,0 +1,73 @@
+{# One shared modal for every Report button on the page.
+   The button that opens it passes the target in data-* attributes (see the script below). #}
+<div class="modal fade" id="reportModal" tabindex="-1" aria-labelledby="reportModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content report-form" method="post" action="/reports">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="reportModalTitle">
+                    <i class="bi bi-flag"></i> Report
+                </h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body">
+                <input type="hidden" name="content_id" id="reportContentId">
+                <input type="hidden" name="author_id" id="reportAuthorId">
+                <input type="hidden" name="back" value="{{ request.url.path }}">
+
+                <fieldset class="mb-3">
+                    <legend class="report-legend">What are you reporting?</legend>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="target_type" id="reportTargetContent" value="topic" checked>
+                        <label class="form-check-label" for="reportTargetContent" id="reportContentLabel">This take</label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="target_type" id="reportTargetAuthor" value="user">
+                        <label class="form-check-label" for="reportTargetAuthor">
+                            The author, <strong id="reportAuthorName"></strong>
+                        </label>
+                    </div>
+                </fieldset>
+
+                <fieldset class="mb-3">
+                    <legend class="report-legend">Why?</legend>
+                    {% for value, label in [("spam", "Spam"), ("offensive", "Offensive language"),
+                                            ("harassment", "Harassment"), ("off_topic", "Off-topic"),
+                                            ("other", "Other")] %}
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="reason" id="reason-{{ value }}" value="{{ value }}" required>
+                        <label class="form-check-label" for="reason-{{ value }}">{{ label }}</label>
+                    </div>
+                    {% endfor %}
+                </fieldset>
+
+                <label for="reportComment" class="form-label">Comment <span class="text-body-secondary">(required for Other)</span></label>
+                <textarea class="form-control" id="reportComment" name="comment" rows="3" maxlength="500"
+                          placeholder="Anything that helps the admin decide"></textarea>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-danger">Send report</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+// Fill the modal with the data of the button that opened it.
+// textContent (not innerHTML) so a username can never inject HTML.
+document.getElementById("reportModal").addEventListener("show.bs.modal", function (event) {
+    const button = event.relatedTarget;
+    const isReply = button.dataset.reportType === "reply";
+
+    // Start clean every time the modal opens (before filling it in)
+    this.querySelector("form").reset();
+
+    document.getElementById("reportContentId").value = button.dataset.reportId;
+    document.getElementById("reportAuthorId").value = button.dataset.authorId;
+    document.getElementById("reportTargetContent").value = button.dataset.reportType;
+    document.getElementById("reportContentLabel").textContent = isReply ? "This reply" : "This take";
+    document.getElementById("reportAuthorName").textContent = button.dataset.authorName;
+});
+</script>

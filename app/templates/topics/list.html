@@ -44,6 +44,18 @@
                         </select>
                     </div>
 
+                     <div class="col-md-4">
+                        <label for="tag" class="form-label">Tag</label>
+                        <select id="tag" name="tag" class="form-select">
+                            <option value="">All tags</option>
+                            {% for tag in tags %}
+                            <option value="{{ tag.id }}" {% if selected_tag == tag.id %}selected{% endif %}>
+                                {{ tag.name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
                     <div class="col-md-4">
                         <label for="sort_by" class="form-label">Sort by</label>
                         <select id="sort_by" name="sort_by" class="form-select">
