@@ -2,7 +2,7 @@
 
 ### Prerequisites
 
-- Python installed and added to PATH
+- Python 3.14 installed and added to PATH
 - Git installed
 - MariaDB installed and running
 - MariaDB added to PATH
@@ -10,13 +10,21 @@
 ### 1. Clone the repository
 
 ```powershell
-git clone <repo-url>
-cd <repo-folder>
+git clone https://github.com/plamen-kondev/forum_system_telerik_alpha_a78_python_team2.git
+cd forum_system_telerik_alpha_a78_python_team2
 ```
 
 Skip this step if you have already cloned the repository.
 
 ### 2. Create and activate a virtual environment
+
+```powershell
+py -3.14 -m venv venv
+.\venv\Scripts\Activate.ps1
+```
+
+If the `py` command is unavailable, verify that
+`python --version` returns Python 3.14 and use:
 
 ```powershell
 python -m venv venv
@@ -58,6 +66,9 @@ Copy-Item .env.example .env
 
 Make sure the database credentials in `.env` match
 your local database configuration.
+
+Replace the default `JWT_SECRET` value in `.env`
+with a secure, randomly generated secret.
 
 ### 5. Verify MariaDB installation
 
@@ -102,6 +113,11 @@ required permissions.
 
 ### 7. Initialize the database schema
 
+**Warning:** Running `schema.sql` on an existing database
+will delete all existing application data.
+Only run this script during initial setup or when
+intentionally resetting the database.
+
 ```powershell
 mariadb -h 127.0.0.1 -u forum_user -p -e "SOURCE db/schema.sql"
 ```
@@ -125,29 +141,46 @@ Enter `forum_pass` when prompted.
 Expected output:
 
 ```text
-+---------------------+
-| Tables_in_hot_takes |
-+---------------------+
-| categories          |
-| replies             |
-| reply_votes         |
-| topic_members       |
-| topics              |
-| users               |
-+---------------------+
++-----------------------+
+| Tables_in_hot_takes   |
++-----------------------+
+| categories            |
+| notification_settings |
+| notifications         |
+| replies               |
+| reply_votes           |
+| reports               |
+| tag_requests          |
+| tags                  |
+| topic_members         |
+| topic_tags            |
+| topics                |
+| users                 |
++-----------------------+
+```
+### 9. Seed the database
+
+```powershell
+mariadb -h 127.0.0.1 -u forum_user -p -e "SOURCE db/seed.sql"
 ```
 
-### 9. Start the application
+When prompted, enter `forum_pass`.
+
+This script populates the database with demonstration data,
+including users, categories, tags, topics and replies.
+
+### 10. Start the application
 
 ```powershell
 uvicorn app.main:app --reload
 ```
 
-Open the Swagger UI in your browser:
+Open the application in your browser:
 
-http://127.0.0.1:8000/docs
+- Website: http://127.0.0.1:8000
+- Swagger API documentation: http://127.0.0.1:8000/docs
 
-### 10. Stop the application
+### 11. Stop the application
 
 Press `Ctrl + C` to stop the Uvicorn server.
 
@@ -170,3 +203,8 @@ uvicorn app.main:app --reload
 There is no need to recreate the database, virtual
 environment, or reinstall dependencies every time
 you start the application.
+
+## Additional Information
+
+See the [README](README.md) for application features,
+architecture, demo accounts and testing instructions.
