@@ -85,3 +85,6 @@ class TopicDetail(Topic):
 
 class TopicLockUpdate(BaseModel):
     is_locked: bool
+
+class TopicBestReplyUpdate(BaseModel):
+    reply_id: int | None = Field(...,gt=0)

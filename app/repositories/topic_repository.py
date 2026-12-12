@@ -257,3 +257,12 @@ def get_topic_tags(topic_id: int) -> list[Tag]:
         Tag(id=id, name=name, created_at=created_at)
         for id, name, created_at in rows
     ]
+
+def set_best_reply(
+        topic_id: int,
+        reply_id: int | None
+) -> int:
+    sql = 'UPDATE topics SET best_reply_id = ? WHERE id = ?'
+
+    return update_query(sql, (reply_id, topic_id))
+    

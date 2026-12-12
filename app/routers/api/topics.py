@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, Path, Query
-from app.models.topic import Topic, TopicCreate, TopicLockUpdate, TopicUpdate
+from pydantic import Field
+from app.models.topic import Topic, TopicBestReplyUpdate, TopicCreate, TopicLockUpdate, TopicUpdate
 from app.services import topic_service
 from app.common.auth import require_admin, require_not_blocked, get_optional_user
 from app.models.user import User
@@ -85,3 +86,17 @@ def is_locked_topic(
     user: User = Depends(require_admin)
 ):
     return topic_service.set_topic_locked(topic_id, data.is_locked, user)
+
+
+@router.patch(
+    '/{topic_id}/best-reply',
+    response_model=Topic,
+    summary='The best reply.',
+    description='Sets the selected reply to be the best reply, chosen by the author.'
+)
+def set_best_reply(
+    data: TopicBestReplyUpdate,
+    topic_id: int = Path(gt=0),
+    user: User = Depends(require_not_blocked)
+):
+    return topic_service.set_best_reply(topic_id, data.reply_id, user)

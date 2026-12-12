@@ -286,3 +286,19 @@ def create_reply_submit(
         url=f"/topics/{topic_id}",
         status_code=303,
     )
+
+
+@router.post(
+    '/{topic_id}/best-reply'
+)
+def set_best_reply(
+    topic_id:int,
+    reply_id: int | None = Form(None),
+    user: User= Depends(require_not_blocked)
+):
+    topic_service.set_best_reply(topic_id, reply_id, user)
+
+    return RedirectResponse(
+        url=f'/topics/{topic_id}',
+        status_code=303
+    )
