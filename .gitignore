@@ -222,3 +222,8 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 .idea/
+
+
+
+# macOS Finder metadata
+.DS_Store

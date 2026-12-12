@@ -108,7 +108,7 @@ CREATE TABLE topic_members (
 CREATE TABLE notifications (
     id         INT AUTO_INCREMENT PRIMARY KEY,
     user_id    INT          NOT NULL,
-    type       ENUM('reply', 'report', 'message') NOT NULL,
+    type       ENUM('reply', 'report') NOT NULL,
     message    VARCHAR(255) NOT NULL,
     link       VARCHAR(255) NOT NULL,
     is_read    BOOLEAN      NOT NULL DEFAULT FALSE,
