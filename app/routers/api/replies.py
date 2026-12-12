@@ -1,7 +1,7 @@
 
 from fastapi import APIRouter, Depends, status
 
-from app.common.auth import get_current_user, get_optional_user, require_not_blocked
+from app.common.auth import get_optional_user, require_not_blocked
 from app.models.user import User
 from app.models.reply import ReplyCreate, ReplyUpdate, ReplyOut
 from app.services import reply_service
@@ -43,7 +43,7 @@ def create_reply(
 def update_reply(
     reply_id: int,
     data: ReplyUpdate,
-    user: User = Depends(get_current_user),
+    user: User = Depends(require_not_blocked),
 ):
     reply = reply_service.update_reply(reply_id, data, user)
     return ReplyOut.from_reply(reply)
@@ -55,7 +55,7 @@ def update_reply(
 )
 def delete_reply(
     reply_id: int,
-    user: User = Depends(get_current_user),
+    user: User = Depends(require_not_blocked),
 ):
     reply_service.delete_reply(reply_id, user)
     return None
