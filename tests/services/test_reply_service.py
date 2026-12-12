@@ -136,18 +136,25 @@ def test_update_reply_forbidden(mock_topic_service, mock_repo, user):
 
 
 @patch("app.services.reply_service.reply_repository")
-def test_delete_reply_success(mock_repo, user, reply):
+@patch("app.services.reply_service.topic_service")
+def test_delete_reply_success(mock_topic_service, mock_repo, user, reply):
+    reply.topic_id = 5
     mock_repo.get_by_id.return_value = reply
+    mock_topic_service.get_topic_by_id.return_value = MagicMock()
 
     result = reply_service.delete_reply(10, user)
 
     assert result is None
+    mock_topic_service.get_topic_by_id.assert_called_once_with(5, user)
     mock_repo.delete.assert_called_once_with(10)
 
 
 @patch("app.services.reply_service.reply_repository")
-def test_delete_reply_admin(mock_repo, reply):
+@patch("app.services.reply_service.topic_service")
+def test_delete_reply_admin(mock_topic_service, mock_repo, reply):
+    reply.topic_id = 5
     mock_repo.get_by_id.return_value = reply
+    mock_topic_service.get_topic_by_id.return_value = MagicMock()
     admin = MagicMock(id=99, is_admin=True)
 
     result = reply_service.delete_reply(10, admin)
@@ -157,12 +164,43 @@ def test_delete_reply_admin(mock_repo, reply):
 
 
 @patch("app.services.reply_service.reply_repository")
-def test_delete_reply_forbidden(mock_repo, user):
-    mock_repo.get_by_id.return_value = MagicMock(author_id=99)
+@patch("app.services.reply_service.topic_service")
+def test_delete_reply_forbidden(mock_topic_service, mock_repo, user):
+    mock_repo.get_by_id.return_value = MagicMock(
+        author_id=99,
+        topic_id=5,
+    )
+    mock_topic_service.get_topic_by_id.return_value = MagicMock()
 
     with pytest.raises(ForbiddenError):
         reply_service.delete_reply(10, user)
-        
+
+    mock_repo.delete.assert_not_called()
+
+
+@patch("app.services.reply_service.reply_repository")
+@patch("app.services.reply_service.topic_service")
+def test_delete_reply_private_topic_access_denied(
+    mock_topic_service,
+    mock_repo,
+    user,
+):
+    mock_repo.get_by_id.return_value = MagicMock(
+        id=10,
+        author_id=user.id,
+        topic_id=5,
+    )
+    mock_topic_service.get_topic_by_id.side_effect = ForbiddenError(
+        "You are not a member of this private topic"
+    )
+
+    with pytest.raises(ForbiddenError):
+        reply_service.delete_reply(10, user)
+
+    mock_topic_service.get_topic_by_id.assert_called_once_with(5, user)
+    mock_repo.delete.assert_not_called()
+
+    
 def test_get_reply_previews_success(monkeypatch):
 
     expected = ReplyPreview(

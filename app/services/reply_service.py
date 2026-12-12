@@ -72,9 +72,11 @@ def update_reply(reply_id: int, data: ReplyUpdate, user: User) -> Reply:
     return get_reply(reply_id)
 
 
-
 def delete_reply(reply_id: int, user: User) -> None:
     reply = get_reply(reply_id)
+
+    # Verify that the user can access the parent topic
+    topic_service.get_topic_by_id(reply.topic_id, user)
 
     if reply.author_id != user.id and not user.is_admin:
         raise ForbiddenError("You can only delete your own replies")
