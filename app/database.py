@@ -1,5 +1,6 @@
 import mariadb
 from app import config
+from collections.abc import Callable
 
 
 def _get_connection():
@@ -45,6 +46,27 @@ def execute_transaction(queries: list[tuple[str, tuple]]) -> None:
 
             conn.commit()
 
+        except Exception:
+            conn.rollback()
+            raise
+
+
+def execute_transaction_with_insert(
+    insert_sql: str,
+    insert_params: tuple,
+    queries_factory: Callable[[int], list[tuple[str, tuple]]],
+) -> int:
+    with _get_connection() as conn:
+        cursor = conn.cursor()
+        try:
+            cursor.execute(insert_sql, insert_params)
+            inserted_id = cursor.lastrowid
+
+            for sql, params in queries_factory(inserted_id):
+                cursor.execute(sql, params)
+
+            conn.commit()
+            return inserted_id
         except Exception:
             conn.rollback()
             raise

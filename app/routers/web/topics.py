@@ -78,7 +78,21 @@ def edit_topic_submit(
             },
             status_code=422
         )
-    topic_service.update_topic(topic_id, data, user)
+    try:
+        topic_service.update_topic(topic_id, data, user)
+    except BadRequestError as exc:
+        return templates.TemplateResponse(
+        request,
+        'topics/edit.html',
+        {
+            'user': user,
+            'topic': topic,
+            'errors': {'tag_ids': str(exc)},
+            'tags': tag_service.get_all_tags(),
+            'form': form
+        },
+        status_code=422
+    )
 
     return RedirectResponse(
         url=f'/topics/{topic.id}',
@@ -146,7 +160,21 @@ def create_topic_submit(
             status_code=422
         )
 
-    topic = topic_service.create_topic(data, user.id)
+    try:
+        topic = topic_service.create_topic(data, user.id)
+    except BadRequestError as exc:
+        return templates.TemplateResponse(
+        request,
+        'topics/create.html',   
+        {
+            'user': user,
+            'categories': stats_service.get_categories(),
+            'errors': {'tag_ids': str(exc)},
+            'tags': tag_service.get_all_tags(),
+            'form': form
+        },
+        status_code=422
+    )
 
     return RedirectResponse(
         url=f'/topics/{topic.id}',

@@ -20,7 +20,7 @@ class TopicCreate(BaseModel):
     title: Title
     content: Content
     category_id: int = Field(gt=0)
-    tag_ids: list[int] = Field(default_factory=list, max_length=8)
+    tag_ids: list[int] = Field(min_length=1, max_length=8)
 
     @field_validator("tag_ids")
     @classmethod
@@ -35,7 +35,7 @@ class TopicCreate(BaseModel):
 class TopicUpdate(BaseModel):
     title: Title | None = None
     content: Content | None = None
-    tag_ids: list[int] | None = Field(default=None, max_length=8)
+    tag_ids: list[int] | None = Field(default=None, min_length=1, max_length=8)
 
     @field_validator("tag_ids")
     @classmethod

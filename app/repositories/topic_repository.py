@@ -1,14 +1,16 @@
 from typing import Literal
 
-from app.database import read_query, insert_query, update_query, execute_transaction
+from app.database import read_query, insert_query, update_query, execute_transaction, execute_transaction_with_insert
 from app.models.topic import Topic, TopicDetail
 from app.models.home import TopicPreview
 from app.models.tag import Tag
+from app.common.exceptions import BadRequestError
 
 _TOPIC_COLUMNS = 'id, author_id, category_id, title, content, is_locked, is_private, best_reply_id, created_at, updated_at'
 
 def _first_or_none(rows: list[tuple]) -> Topic | None:
     return Topic.from_row(rows[0]) if rows else None
+
 
 def create_topic(author_id: int, category_id: int, title: str, content: str) -> int:
 
@@ -16,6 +18,33 @@ def create_topic(author_id: int, category_id: int, title: str, content: str) -> 
     '''INSERT INTO topics (author_id, category_id, title, content)
         VALUES (?, ?, ?, ?)''',
         (author_id, category_id, title, content)
+    )
+
+
+def create_topic_with_tags(
+    author_id: int,
+    category_id: int,
+    title: str,
+    content: str,
+    tag_ids: list[int]
+) -> int:
+    if not 1 <= len(tag_ids) <= 8:
+        raise BadRequestError("A topic must have between 1 and 8 tags")
+
+    def tag_queries(topic_id: int) -> list[tuple[str, tuple]]:
+        return [
+            (
+                'INSERT INTO topic_tags (topic_id, tag_id) VALUES (?, ?)',
+                (topic_id, tag_id)
+            )
+            for tag_id in tag_ids
+        ]
+
+    return execute_transaction_with_insert(
+        '''INSERT INTO topics (author_id, category_id, title, content)
+           VALUES (?, ?, ?, ?)''',
+        (author_id, category_id, title, content),
+        tag_queries
     )
 
 
@@ -225,6 +254,9 @@ def set_topic_locked(topic_id: int, is_locked: bool) -> int:
 
 
 def set_topic_tags(topic_id: int, tag_ids: list[int]) -> None:
+    if not 1 <= len(tag_ids) <= 8:
+        raise BadRequestError("A topic must have between 1 and 8 tags")
+
     queries = [
         (
             'DELETE FROM topic_tags WHERE topic_id = ?',

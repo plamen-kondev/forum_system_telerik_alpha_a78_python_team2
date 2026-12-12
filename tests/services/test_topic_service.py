@@ -10,6 +10,8 @@ from datetime import datetime
 from app.common.auth import User
 from app.repositories import tag_repository
 from app.models.reply import Reply
+from pydantic import ValidationError
+
 
 @pytest.fixture
 def best_reply_spies(monkeypatch):
@@ -35,7 +37,8 @@ def best_reply_spies(monkeypatch):
         fake_notify_best_reply
     )
 
-    return calls, notification_calls    
+    return calls, notification_calls
+
 
 @pytest.fixture
 def topic_reply(public_topic, regular_user):
@@ -46,6 +49,7 @@ def topic_reply(public_topic, regular_user):
         content='Pineapple does not belong on pizza.',
         created_at=datetime.now()
     )
+
 
 @pytest.fixture
 def public_topic():
@@ -90,9 +94,11 @@ def topic_author():
 def admin_user(topic_author):
     return topic_author.model_copy(update={'id': 2, 'role': Role.ADMIN})
 
+
 @pytest.fixture
 def regular_user(topic_author):
     return topic_author.model_copy(update={'id': 3})
+
 
 def test_create_topic_category_not_found(monkeypatch):
 
@@ -130,8 +136,8 @@ def test_create_topic_retrieval_failed(monkeypatch):
 
     monkeypatch.setattr(
         topic_repository,
-        'create_topic',
-        lambda author_id, category_id, title, content: 42
+        'create_topic_with_tags',
+        lambda author_id, category_id, title, content, tag_ids: 42
     )
 
     monkeypatch.setattr(
@@ -182,61 +188,8 @@ def test_create_topic_success(monkeypatch):
 
     monkeypatch.setattr(
         topic_repository,
-        'create_topic',
-        lambda author_id, category_id, title, content: 42
-    )
-
-    monkeypatch.setattr(
-        topic_repository,
-        'get_topic_by_id',
-        lambda topic_id: expected_topic
-    )
-
-    monkeypatch.setattr(
-    tag_repository,
-    'get_tags_by_ids',
-    lambda tag_ids: [object()]
-)
-
-    monkeypatch.setattr(
-    topic_repository,
-    'set_topic_tags',
-    lambda topic_id, tag_ids: None
-)
-
-    result = topic_service.create_topic(data, 1)
-
-    assert result == expected_topic
-
-
-def test_create_topic_without_tags(monkeypatch):
-    data = TopicCreate(
-        title='This is a valid test title',
-        content='There is enough stuff for a valid test content',
-        category_id=1
-    )
-
-    expected_topic = Topic(
-        id=42,
-        author_id=1,
-        category_id=data.category_id,
-        title=data.title,
-        content=data.content,
-        is_locked=False,
-        is_private=False,
-        created_at=datetime.now()
-    )
-
-    monkeypatch.setattr(
-        topic_repository,
-        'category_exists',
-        lambda category_id: True
-    )
-
-    monkeypatch.setattr(
-        topic_repository,
-        'create_topic',
-        lambda author_id, category_id, title, content: 42
+        'create_topic_with_tags',
+        lambda author_id, category_id, title, content, tag_ids: 42
     )
 
     monkeypatch.setattr(
@@ -248,20 +201,22 @@ def test_create_topic_without_tags(monkeypatch):
     monkeypatch.setattr(
         tag_repository,
         'get_tags_by_ids',
-        lambda tag_ids: []
-    )
-
-    monkeypatch.setattr(
-        topic_repository,
-        'set_topic_tags',
-        lambda topic_id, tag_ids: None
+        lambda tag_ids: [object()]
     )
 
     result = topic_service.create_topic(data, 1)
 
-    assert data.tag_ids == []
     assert result == expected_topic
 
+
+def test_create_topic_without_tags():
+    with pytest.raises(ValidationError):
+        TopicCreate(
+            title='This is a valid test title',
+            content='There is enough stuff for a valid test content',
+            category_id=1,
+            tag_ids=[]
+        )
 
 def test_topic_not_found(monkeypatch):
 
@@ -283,6 +238,7 @@ def test_get_public_topic_anonymous(monkeypatch, public_topic):
     )
     result = topic_service.get_topic_by_id(1, None)
     assert result == public_topic
+
 
 def test_get_private_topic_anonymous(monkeypatch, private_topic):
 
@@ -308,6 +264,7 @@ def test_get_private_topic_as_author(monkeypatch, private_topic, topic_author):
     assert result == private_topic
     assert private_topic.author_id == topic_author.id
 
+
 def test_get_private_topic_as_admin(monkeypatch, private_topic, admin_user):
 
     monkeypatch.setattr(
@@ -318,6 +275,7 @@ def test_get_private_topic_as_admin(monkeypatch, private_topic, admin_user):
 
     result = topic_service.get_topic_by_id(1, admin_user)
     assert result == private_topic
+
 
 def test_get_private_topic_as_member(monkeypatch, private_topic, regular_user):
 
@@ -354,6 +312,7 @@ def test_get_private_topic_access_denied(monkeypatch, private_topic, regular_use
 
     with pytest.raises(ForbiddenError):
         topic_service.get_topic_by_id(1, regular_user)
+
 
 def test_get_public_topics(monkeypatch, public_topic):
 
@@ -407,8 +366,6 @@ def test_get_public_topics_with_filters(monkeypatch, public_topic):
     assert result == [public_topic]
 
 
-
-
 def test_update_topic_success(monkeypatch, public_topic, topic_author, updated_public_topic):
 
     data = TopicUpdate(
@@ -437,49 +394,9 @@ def test_update_topic_success(monkeypatch, public_topic, topic_author, updated_p
     assert result == updated_public_topic
 
 
-def test_update_topic_remove_all_tags(
-    monkeypatch, public_topic, topic_author
-):
-    data = TopicUpdate(tag_ids=[])
-
-    calls = []
-
-    monkeypatch.setattr(
-        topic_service,
-        'get_editable_topic',
-        lambda topic_id, user: public_topic
-    )
-
-    monkeypatch.setattr(
-        tag_repository,
-        'get_tags_by_ids',
-        lambda tag_ids: []
-    )
-
-    monkeypatch.setattr(
-        topic_repository,
-        'set_topic_tags',
-        lambda topic_id, tag_ids: calls.append((topic_id, tag_ids))
-    )
-
-    monkeypatch.setattr(
-        topic_repository,
-        'update_topic',
-        lambda topic_id, title, content: 1
-    )
-
-    monkeypatch.setattr(
-        topic_service,
-        'get_topic_by_id',
-        lambda topic_id, user: public_topic
-    )
-
-    result = topic_service.update_topic(
-        public_topic.id, data, topic_author
-    )
-
-    assert result == public_topic
-    assert calls == [(public_topic.id, [])]
+def test_update_topic_remove_all_tags():
+    with pytest.raises(ValidationError):
+        TopicUpdate(tag_ids=[])
 
 
 def test_update_topic_not_found(monkeypatch, topic_author):
@@ -601,6 +518,7 @@ def test_delete_topic_as_admin(monkeypatch, public_topic, admin_user):
 
     assert deleted_ids == [public_topic.id]
 
+
 def test_delete_topic_access_denied(monkeypatch, public_topic, regular_user):
     
     monkeypatch.setattr(
@@ -648,6 +566,7 @@ def test_get_public_topic_previews(monkeypatch):
 
     assert result == [data]
 
+
 def test_get_topic_detail_success(monkeypatch, public_topic, topic_author):
 
     expected = TopicDetail(
@@ -688,6 +607,7 @@ def test_get_topic_detail_not_found(monkeypatch, public_topic, topic_author):
 
     with pytest.raises(NotFoundError):
         topic_service.get_topic_detail(public_topic.id, topic_author)
+
 
 def test_get_topic_detail_access_denied(monkeypatch, private_topic):
 
@@ -740,6 +660,7 @@ def test_lock_topic_as_admin(monkeypatch, public_topic, admin_user):
     assert result.is_locked is True
     assert calls == [(public_topic.id, True)]
 
+
 def test_unlock_topic_as_admin(monkeypatch, public_topic, admin_user):
 
     calls = []
@@ -773,6 +694,7 @@ def test_unlock_topic_as_admin(monkeypatch, public_topic, admin_user):
     assert result.is_locked is False
     assert calls == [(public_topic.id, False)]
 
+
 @pytest.mark.parametrize('is_locked', [True, False], ids=['lock', 'unlock'])
 def test_set_topic_locked_as_regular_user(monkeypatch, public_topic, regular_user, is_locked):
 
@@ -792,6 +714,7 @@ def test_set_topic_locked_as_regular_user(monkeypatch, public_topic, regular_use
         topic_service.set_topic_locked(public_topic.id, is_locked, regular_user)
 
     assert calls == []
+
 
 def test_lock_topic_not_found(monkeypatch, admin_user):
 
@@ -818,8 +741,9 @@ def test_lock_topic_not_found(monkeypatch, admin_user):
 
     assert calls == []
 
+
 def test_set_best_reply_success(
-        monkeypatch, public_topic, topic_author,topic_reply, best_reply_spies
+    monkeypatch, public_topic, topic_author,topic_reply, best_reply_spies
 ):
     updated_topic = public_topic.model_copy(
         update={'best_reply_id': topic_reply.id}

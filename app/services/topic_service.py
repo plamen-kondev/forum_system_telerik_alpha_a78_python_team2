@@ -21,8 +21,13 @@ def create_topic(data: TopicCreate, author_id: int) -> Topic:
         raise BadRequestError('One or more selected tags do not exist')
 
 
-    topic_id = topic_repository.create_topic(author_id, data.category_id, data.title, data.content)
-    topic_repository.set_topic_tags(topic_id, data.tag_ids)
+    topic_id = topic_repository.create_topic_with_tags(
+        author_id,
+        data.category_id,
+        data.title,
+        data.content,
+        data.tag_ids
+    )
     topic = topic_repository.get_topic_by_id(topic_id)
     if topic is None:
         raise AppError('Failed to retrieve newly created topic')
