@@ -44,6 +44,24 @@ def notify_new_reply(topic: Topic, reply: Reply, replier: User) -> int:
             created += 1
     return created
 
+def notify_best_reply(
+        topic: Topic,
+        reply: Reply,
+        user: User
+) -> None:
+    if reply.author_id == user.id:
+        return
+
+    if not _settings_for(reply.author_id).notify_joined_topics:
+        return
+
+    notification_repository.create(
+        reply.author_id,
+        NotificationType.REPLY,
+        f'{user.username} selected your argument as the Most Convincing Argument in "{topic.title}".',
+        f"/topics/{topic.id}"
+    )
+
 def get_unread_count(user: User) -> int:
     return notification_repository.count_unread(user.id)
 
