@@ -131,3 +131,38 @@ def test_update_settings_saves_for_the_user(mock_repo):
     settings = NotificationSettings(notify_own_topics=True, notify_joined_topics=False)
     assert notification_service.update_settings(NIKOL, settings) == settings
     mock_repo.save_settings.assert_called_once_with(NIKOL.id, settings)
+
+
+
+def test_notify_best_reply_success(mock_repo):
+    notification_service.notify_best_reply(TOPIC, REPLY, NIKOL)
+
+    mock_repo.create.assert_called_once_with(
+        GEORGI.id,
+        NotificationType.REPLY,
+        f'{NIKOL.username} selected your argument as the Most Convincing Argument in "{TOPIC.title}".',
+        f"/topics/{TOPIC.id}"
+    )
+
+
+def test_notify_best_reply_no_self_notification(mock_repo):
+    own_reply = REPLY.model_copy(
+        update={'author_id': NIKOL.id}
+    )
+
+    notification_service.notify_best_reply(TOPIC, own_reply, NIKOL)
+
+    mock_repo.create.assert_not_called()
+    mock_repo.get_settings.assert_not_called()
+
+
+def test_notify_best_reply_settings_disabled(mock_repo):
+    mock_repo.get_settings.return_value = NotificationSettings(
+        notify_own_topics=True,
+        notify_joined_topics=False
+    )
+
+    notification_service.notify_best_reply(TOPIC, REPLY, NIKOL)
+
+    mock_repo.get_settings.assert_called_once_with(GEORGI.id)
+    mock_repo.create.assert_not_called()

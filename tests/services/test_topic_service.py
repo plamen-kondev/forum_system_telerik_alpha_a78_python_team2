@@ -4,11 +4,48 @@ from app.models.topic import Topic, TopicCreate, TopicDetail, TopicUpdate
 from app.models.user import Role
 from app.models.home import TopicPreview
 from app.services import topic_service
-from app.repositories import topic_repository
+from app.repositories import topic_repository, reply_repository
 from app.common.exceptions import BadRequestError, NotFoundError, AppError, ForbiddenError
 from datetime import datetime
 from app.common.auth import User
 from app.repositories import tag_repository
+from app.models.reply import Reply
+
+@pytest.fixture
+def best_reply_spies(monkeypatch):
+    calls = []
+    notification_calls = []
+
+    def fake_set_best_reply(topic_id, reply_id):
+        calls.append((topic_id, reply_id))
+        return 1
+
+    def fake_notify_best_reply(topic, reply, user):
+        notification_calls.append((topic, reply, user))
+
+    monkeypatch.setattr(
+        topic_repository,
+        'set_best_reply',
+        fake_set_best_reply
+    )
+
+    monkeypatch.setattr(
+        topic_service,
+        '_notify_best_reply',
+        fake_notify_best_reply
+    )
+
+    return calls, notification_calls    
+
+@pytest.fixture
+def topic_reply(public_topic, regular_user):
+    return Reply(
+        id=10,
+        topic_id = public_topic.id,
+        author_id = regular_user.id,
+        content='Pineapple does not belong on pizza.',
+        created_at=datetime.now()
+    )
 
 @pytest.fixture
 def public_topic():
@@ -780,3 +817,336 @@ def test_lock_topic_not_found(monkeypatch, admin_user):
         topic_service.set_topic_locked(999, True, admin_user)
 
     assert calls == []
+
+def test_set_best_reply_success(
+        monkeypatch, public_topic, topic_author,topic_reply, best_reply_spies
+):
+    updated_topic = public_topic.model_copy(
+        update={'best_reply_id': topic_reply.id}
+    )
+
+    topics = iter([public_topic, updated_topic])
+
+    monkeypatch.setattr(
+        topic_repository,
+        'get_topic_by_id',
+        lambda topic_id: next(topics)
+    )
+
+    monkeypatch.setattr(
+        reply_repository,
+        'get_by_id',
+        lambda reply_id: topic_reply
+    )
+
+    calls, notification_calls = best_reply_spies
+    
+    result = topic_service.set_best_reply(
+        public_topic.id,
+        topic_reply.id,
+        topic_author
+    )
+
+    assert result.best_reply_id == topic_reply.id
+    assert calls == [(public_topic.id, topic_reply.id)]
+    assert notification_calls == [(public_topic, topic_reply, topic_author)]
+
+
+def test_change_best_reply_success(
+        monkeypatch, public_topic, topic_author, topic_reply, best_reply_spies
+):
+    existing_topic = public_topic.model_copy(
+        update={'best_reply_id': 99}
+    )
+
+    updated_topic = existing_topic.model_copy(
+        update={'best_reply_id': topic_reply.id}
+    )
+
+    topics = iter([existing_topic, updated_topic])
+
+    
+    monkeypatch.setattr(
+        topic_repository,
+        'get_topic_by_id',
+        lambda topic_id: next(topics)
+    )
+
+    monkeypatch.setattr(
+        reply_repository,
+        'get_by_id',
+        lambda reply_id: topic_reply
+    )
+
+    calls, notification_calls = best_reply_spies
+
+    result = topic_service.set_best_reply(
+        public_topic.id,
+        topic_reply.id,
+        topic_author
+    )
+
+    assert result.best_reply_id == updated_topic.best_reply_id
+    assert calls == [(public_topic.id, topic_reply.id)]
+    assert notification_calls == [(existing_topic, topic_reply, topic_author)]
+
+def test_remove_best_reply_success(
+        monkeypatch, public_topic, topic_author, topic_reply, best_reply_spies
+):
+    existing_topic = public_topic.model_copy(
+        update = {'best_reply_id': topic_reply.id}
+    )
+
+    updated_topic = existing_topic.model_copy(
+        update={'best_reply_id': None}
+    )
+
+    topics = iter([existing_topic, updated_topic])
+    monkeypatch.setattr(
+            topic_repository,
+            'get_topic_by_id',
+            lambda topic_id: next(topics)
+        )
+
+    calls, notification_calls = best_reply_spies
+
+    result = topic_service.set_best_reply(
+        public_topic.id,
+        None,
+        topic_author
+    )
+
+    assert result.best_reply_id is None
+    assert calls == [(public_topic.id, None)]
+    assert notification_calls == []
+
+def test_set_same_best_reply(
+        monkeypatch, public_topic, topic_author, topic_reply, best_reply_spies
+):
+    existing_topic = public_topic.model_copy(
+        update={'best_reply_id' : topic_reply.id}
+    )
+
+    monkeypatch.setattr(
+        topic_repository,
+        'get_topic_by_id',
+        lambda topic_id: existing_topic
+    )
+
+    monkeypatch.setattr(
+        reply_repository,
+        'get_by_id',
+        lambda reply_id: topic_reply
+    )
+
+    calls, notification_calls = best_reply_spies
+
+
+    result = topic_service.set_best_reply(
+        public_topic.id,
+        topic_reply.id,
+        topic_author
+    )
+
+    assert result.best_reply_id == topic_reply.id
+    assert calls == [(public_topic.id, topic_reply.id)]
+    assert notification_calls == []
+
+def test_set_best_reply_nonexistent_reply(
+        monkeypatch, public_topic, topic_author, best_reply_spies
+):
+    monkeypatch.setattr(
+        topic_repository,
+        'get_topic_by_id',
+        lambda topic_id: public_topic
+    )
+
+    monkeypatch.setattr(
+        reply_repository,
+        'get_by_id',
+        lambda reply_id: None
+    )
+
+    calls, notification_calls = best_reply_spies
+
+    with pytest.raises(NotFoundError):
+        topic_service.set_best_reply(
+            public_topic.id,
+            999,
+            topic_author
+    )
+
+    assert calls == []
+    assert notification_calls == []
+
+def test_set_best_reply_from_another_topic(
+    monkeypatch, public_topic, topic_author,
+    topic_reply, best_reply_spies
+):
+    calls, notification_calls = best_reply_spies
+
+    unrelated_reply = topic_reply.model_copy(
+        update={'topic_id': 999}
+    )
+
+    monkeypatch.setattr(
+        topic_repository,
+        'get_topic_by_id',
+        lambda topic_id: public_topic
+    )
+
+    monkeypatch.setattr(
+        reply_repository,
+        'get_by_id',
+        lambda reply_id: unrelated_reply
+    )
+
+    with pytest.raises(BadRequestError):
+        topic_service.set_best_reply(
+            public_topic.id,
+            unrelated_reply.id,
+            topic_author
+        )
+
+    assert calls == []
+    assert notification_calls == []
+
+def test_set_best_reply_as_non_author(
+    monkeypatch, public_topic, regular_user,
+    topic_reply, best_reply_spies
+):
+    calls, notification_calls = best_reply_spies
+
+    monkeypatch.setattr(
+        topic_repository,
+        'get_topic_by_id',
+        lambda topic_id: public_topic
+    )
+
+    with pytest.raises(ForbiddenError):
+        topic_service.set_best_reply(
+            public_topic.id,
+            topic_reply.id,
+            regular_user
+    )
+
+    assert calls == []
+    assert notification_calls == []
+
+def test_set_best_reply_on_locked_topic(
+    monkeypatch, public_topic, topic_author,
+    topic_reply, best_reply_spies
+):
+    calls, notification_calls = best_reply_spies
+
+    locked_topic = public_topic.model_copy(
+        update={'is_locked': True}
+    )
+
+    monkeypatch.setattr(
+        topic_repository,
+        'get_topic_by_id',
+        lambda topic_id: locked_topic
+    )
+
+    with pytest.raises(ForbiddenError):
+        topic_service.set_best_reply(
+            public_topic.id,
+            topic_reply.id,
+            topic_author
+    )
+
+    assert calls == []
+    assert notification_calls == []
+
+def test_best_reply_notification_failure(
+    monkeypatch, public_topic, topic_author, topic_reply
+):
+    updated_topic = public_topic.model_copy(
+        update={'best_reply_id': topic_reply.id}
+    )
+
+
+    topics = iter([public_topic, updated_topic])
+
+    monkeypatch.setattr(
+        topic_repository,
+        'get_topic_by_id',
+        lambda topic_id: next(topics)
+    )
+
+    monkeypatch.setattr(
+        reply_repository,
+        'get_by_id',
+        lambda reply_id: topic_reply
+    )
+
+    monkeypatch.setattr(
+        topic_repository,
+        'set_best_reply',
+        lambda topic_id, reply_id: 1
+    )
+
+    def fake_notify_best_reply(topic, reply, user):
+        raise RuntimeError('Notification failed')
+
+    monkeypatch.setattr(
+        topic_service.notification_service,
+        'notify_best_reply',
+        fake_notify_best_reply
+    )
+
+    result = topic_service.set_best_reply(
+        public_topic.id,
+        topic_reply.id,
+        topic_author
+    )
+
+    assert result.best_reply_id == topic_reply.id
+
+def test_create_topic_with_nonexistent_tags(monkeypatch):
+    data = TopicCreate(
+        title='This is a valid test title',
+        content='There is enough stuff for a valid test content',
+        category_id=1,
+        tag_ids=[999]
+    )
+
+    monkeypatch.setattr(
+        topic_repository,
+        'category_exists',
+        lambda category_id: True
+    )
+
+    monkeypatch.setattr(
+        tag_repository,
+        'get_tags_by_ids',
+        lambda tag_ids: []
+    )
+
+    with pytest.raises(BadRequestError):
+        topic_service.create_topic(data, 1)
+
+def test_update_topic_with_nonexistent_tags(
+    monkeypatch, public_topic, topic_author
+):
+    data = TopicUpdate(tag_ids=[999])
+
+    monkeypatch.setattr(
+        topic_repository,
+        'get_topic_by_id',
+        lambda topic_id: public_topic
+    )
+
+    monkeypatch.setattr(
+        tag_repository,
+        'get_tags_by_ids',
+        lambda tag_ids: []
+    )
+
+    with pytest.raises(BadRequestError):
+        topic_service.update_topic(
+            public_topic.id,
+            data,
+            topic_author
+        )
