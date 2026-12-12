@@ -5,7 +5,6 @@ from pydantic import BaseModel
 class NotificationType(str, Enum):
     REPLY = "reply"
     REPORT = "report"
-    MESSAGE = "message"
 
 
 class Notification(BaseModel):
