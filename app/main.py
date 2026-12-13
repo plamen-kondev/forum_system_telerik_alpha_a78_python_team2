@@ -18,6 +18,7 @@ from app.routers.api import notifications as notifications_api
 from app.routers.web import notifications as notifications_web
 from app.routers.api import reports as reports_api
 from app.routers.web import reports as reports_web
+from app.routers.web import replies as replies_web
 
 
 
@@ -58,3 +59,4 @@ app.include_router(notifications_api.router)
 app.include_router(notifications_web.router)
 app.include_router(reports_api.router)
 app.include_router(reports_web.router)
+app.include_router(replies_web.router)

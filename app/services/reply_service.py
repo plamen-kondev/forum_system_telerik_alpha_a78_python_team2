@@ -30,6 +30,21 @@ def get_reply(reply_id: int) -> Reply:
     return reply
 
 
+def get_reply_for_edit(reply_id: int, user: User) -> Reply:
+    reply = get_reply(reply_id)
+    topic = topic_service.get_topic_by_id(reply.topic_id, user)
+
+    if topic.is_locked:
+        raise BadRequestError(
+            "Replies in a locked topic cannot be edited"
+        )
+
+    if reply.author_id != user.id:
+        raise ForbiddenError("You can only edit your own replies")
+
+    return reply
+
+
 def create_reply(topic_id: int, data: ReplyCreate, user: User) -> Reply:
     topic = topic_service.get_topic_by_id(topic_id, user)
     _ensure_topic_not_locked(topic_id, user)
