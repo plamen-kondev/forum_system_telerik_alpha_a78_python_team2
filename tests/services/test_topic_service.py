@@ -11,7 +11,7 @@ from app.common.auth import User
 from app.repositories import tag_repository
 from app.models.reply import Reply
 from pydantic import ValidationError
-
+from app.models.tag import Tag
 
 @pytest.fixture
 def best_reply_spies(monkeypatch):
@@ -1074,3 +1074,57 @@ def test_update_topic_with_nonexistent_tags(
             data,
             topic_author
         )
+
+def test_update_topic_tags_success(
+    monkeypatch, public_topic, topic_author
+):
+    data = TopicUpdate(tag_ids=[1, 2])
+
+    tags = [
+        Tag(id=1, name='food', created_at=datetime.now()),
+        Tag(id=2, name='pizza', created_at=datetime.now())
+    ]
+
+    updated_topic = public_topic.model_copy(
+        update={'tags': tags}
+    )
+
+    topics = iter([public_topic, updated_topic])
+
+    calls = []
+
+    def fake_set_topic_tags(topic_id, tag_ids):
+        calls.append((topic_id, tag_ids))
+
+    monkeypatch.setattr(
+        topic_repository,
+        'get_topic_by_id',
+        lambda topic_id: next(topics)
+    )
+
+    monkeypatch.setattr(
+        tag_repository,
+        'get_tags_by_ids',
+        lambda tag_ids: tags
+    )
+
+    monkeypatch.setattr(
+        topic_repository,
+        'set_topic_tags',
+        fake_set_topic_tags
+    )
+
+    monkeypatch.setattr(
+        topic_repository,
+        'update_topic',
+        lambda topic_id, title, content: 0
+    )
+
+    result = topic_service.update_topic(
+        public_topic.id,
+        data,
+        topic_author
+    )
+
+    assert result == updated_topic
+    assert calls == [(public_topic.id, [1, 2])]
